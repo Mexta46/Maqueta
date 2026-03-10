@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de administradores</title>
+    <link rel="stylesheet" href="estilos/personal.css">
+</head>
+<body>
+    <div class="header">
+        <h1>Gestión de administradores</h1>
+        <a href="inicio.html" class="btn" style="text-decoration:none">Volver</a>
+    </div>
+
+    <div class="container">
+        <div class="content">
+            <form id="formPersonal">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group"><label>Usuario:</label><input type="text" name="usuario" required></div>
+                    <div class="form-group"><label>Contraseña:</label><input type="text" name="contrasena" required></div>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; font-size: 1.1rem;">Agregar administrador</button>
+            </form>
+
+            <table id="tablaPersonal">
+                <thead>
+                    <tr>
+                        <th>Usuario</th>
+                        <th>Contraseña</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-cuerpo"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/jquery.js"></script>
+    <script src="js/gestion_admin.js"></script>
+</body>
+</html>

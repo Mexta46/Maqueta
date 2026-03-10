@@ -1,0 +1,14 @@
+body { font-family: 'Segoe UI', sans-serif; background: #f5f5f5; margin: 0; }
+        .header { background: linear-gradient(135deg, #1a472a 0%, #2d5a27 100%); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .container { padding: 2rem; max-width: 1200px; margin: 0 auto; }
+        .content { background: white; padding: 2rem; border-radius: 10px; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 1rem; }
+        input, select { width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .btn { background: #1a472a; color: white; border: none; padding: 0.6rem 1rem; border-radius: 4px; cursor: pointer; }
+        .btn-danger { background: #dc3545; }
+        .btn-edit { background: #dcc935; }
+        .horario-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; align-items: center; }
+        table { width: 100%; border-collapse: collapse; margin-top: 2rem; }
+        th { background: #1a472a; color: white; padding: 0.75rem; text-align: left; }
+        td { padding: 0.75rem; border-bottom: 1px solid #ddd; }
+        .horarios-list { list-style: none; padding: 0; font-size: 0.9rem; }

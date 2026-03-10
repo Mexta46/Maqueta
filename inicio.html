@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <link rel="stylesheet" href="estilos/inicio.css">
+    <title>Panel de Administración</title>
+</head>
+<body>
+    <div class="header">
+        <div class="welcome-text">
+            <p id="saludo"></p>
+        </div>
+        <form class="logout-form" method="post">
+            <button name="cerrar_sesion" class="logout-btn">
+                Cerrar Sesión
+            </button>
+        </form>
+    </div>
+
+    <div class="container">
+        <div class="content">
+            <h1>Panel de Administración</h1>
+            <div class="menu-grid">
+                <a href="personal.html" class="menu-item">
+                    <h2>Gestión de Personal</h2>
+                    <p>Administra el personal del edificio, incluyendo información de contacto y horarios.</p>
+                    <span class="menu-btn">Acceder</span>
+                </a>
+                <a href="crear_area.php" class="menu-item">
+                    <h2>Crear Área</h2>
+                    <p>Crea distintas áreas físico - virtuales en un edificio definido y asigna personal para cada una de estas.</p>
+                    <span class="menu-btn">Acceder</span>
+                </a>
+            </div>
+            <div id="admin" class="menu-grid">
+                <a href="gestion_admin.html" class="menu-item">
+                    <h2>Gestion de administradores</h2>
+                    <p>Agrega administradores con acceso al sistema.</p>
+                    <span class="menu-btn">Acceder</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</body>
+<script src="js/jquery.js"></script>
+<script src="js/inicio.js"></script>
+</html>

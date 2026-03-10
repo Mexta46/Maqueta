@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar administrador</title>
+    <link rel="stylesheet" href="estilos/editar_personal.css">
+</head>
+<body>
+    <div class="header">
+        <h1>Editar administrador</h1>
+        <a href="personal.html" class="btn" style="text-decoration:none; background:rgba(255,255,255,0.2); border:1px solid white;">Cancelar</a>
+    </div>
+
+    <div class="container">
+        <div class="content">
+            <form id="formEditarPersonal">
+                <div class="form-group">
+                    <label>Usuario:</label>
+                    <input type="text" id="usuario" name="usuario" required>
+                </div>
+                <div class="form-group">
+                    <label>Contraseña:</label>
+                    <input type="text" id="contra" name="contra" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; padding: 1rem;">Guardar Cambios</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/jquery.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/editar_administrador.js"></script>
+</body>
+</html>

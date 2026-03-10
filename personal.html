@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestión de Personal</title>
+    <link rel="stylesheet" href="estilos/personal.css">
+</head>
+<body>
+    <div class="header">
+        <h1>Gestión de Personal</h1>
+        <a href="inicio.html" class="btn" style="text-decoration:none">Volver</a>
+    </div>
+
+    <div class="container">
+        <div class="content">
+            <form id="formPersonal">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <div class="form-group"><label>Nombres:</label><input type="text" name="nombres" required></div>
+                    <div class="form-group"><label>Apellidos:</label><input type="text" name="apellidos" required></div>
+                    <div class="form-group"><label>Correo:</label><input type="email" name="correo" required></div>
+                    <div class="form-group"><label>Teléfono:</label><input type="tel" name="telefono"></div>
+                </div>
+
+                <div style="background: #f9f9f9; padding: 15px; border-radius: 5px; margin: 15px 0;">
+                    <h3>Horarios Asignados</h3>
+                    <div id="horarios-container">
+                        </div>
+                    <button type="button" class="btn" id="btn-add-horario" style="background: #28a745;">+ Agregar Día</button>
+                </div>
+                <button type="submit" class="btn" style="width: 100%; font-size: 1.1rem;">Guardar Personal</button>
+            </form>
+
+            <table id="tablaPersonal">
+                <thead>
+                    <tr>
+                        <th>Personal</th>
+                        <th>Contacto</th>
+                        <th>Horarios</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-cuerpo"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/jquery.js"></script>
+    <script src="js/personal.js"></script>
+</body>
+</html>
