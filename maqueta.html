@@ -6,57 +6,135 @@
     <title>Gestión de Áreas</title>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="estilos/maqueta.css">
 </head>
 <body>
     <div class="container">
+        <a href="inicio.html" style="display:inline-block; margin-bottom:20px; background:#1a472a; color:white; border:none; padding:10px 20px; border-radius:4px; text-decoration:none; font-size:1rem;">&larr; Volver al Inicio</a>
         <h1>Gestión de Áreas</h1>
         
-        <div class="form-section" id="seccion-crear-edificio">
-            <h2>Crear Nuevo Edificio</h2>
-            <input type="text" id="nuevo-edificio-nombre" placeholder="Nombre del edificio">
-            <select id="nuevo-edificio-piso">
-                <option value="">Seleccione el piso</option>
-                <option value="piso1">Piso 1</option>
-                <option value="piso2">Piso 2</option>
-            </select>
-            <button type="button" id="guardar-nuevo-edificio">Crear Edificio</button>
+        <div class="form-section" id="contenedor-formulario-edificio">
+            <h2 style="color: #1a472a; margin-bottom: 20px;">Crear Nuevo Edificio</h2>
+            <div class="form-group" style="margin-bottom:30px; padding:20px; background:#f8f9fa; border-radius:8px; border:1px solid #dee2e6;">
+                <div style="display:flex; gap:15px; align-items:end;">
+                    <div style="flex:1;">
+                        <label><strong>Nombre del edificio</strong></label>
+                        <input type="text" id="nuevo-edificio-nombre" placeholder="Ej: Edificio A, Almacen, etc.">
+                    </div>
+                    <div style="flex:1;">
+                        <label><strong>Piso</strong></label>
+                        <select id="nuevo-edificio-piso">
+                            <option value="">Seleccione el piso</option>
+                            <option value="piso1">Piso 1</option>
+                            <option value="piso2">Piso 2</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="button" id="guardar-nuevo-edificio" style="background:#28a745;">Crear Edificio</button>
+                    </div>
+                </div>
+            </div>
         </div>
+
+        <div id="info-edicion-container"></div>
 
         <div class="maqueta-container" id="maqueta-container" style="display:none;">
-            </div>
+            <div class="grid-container" id="maqueta-grid">
+                <button class="button green-button off" disabled>1</button>
+                <button class="button green-button off" disabled>2</button>
+                <button class="button green-button off" disabled>3</button>
+                <button class="button green-button off" disabled>4</button>
+                <button class="button green-button off" disabled>5</button>
+                <button class="button green-button off" disabled>6</button>
+                <button class="button green-button off" disabled>7</button>
+                <button class="button green-button off" disabled>8</button>
+                <button class="button green-button off" disabled>9</button>
 
-        <div id="identificar-areas-container" style="display:none;">
-            <button id="identificar-areas-btn">Identificar Áreas</button>
-            <span id="num-areas"></span>
-            <button id="abrir-modal-areas-btn" style="display:none;">Registrar áreas</button>
+                <div class="wall wall-horizontal" style="top: 0; left: 33.3%;"><span class="wall-number">1</span><div class="arrow-indicator" style="top:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-horizontal" style="top: 0; left: 66.6%;"><span class="wall-number">2</span><div class="arrow-indicator" style="top:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-vertical" style="top: 33.3%; left: 0;"><span class="wall-number">3</span><div class="arrow-indicator" style="top:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-L" style="top: 33.3%; left: 33.3%;"><div class="wall-L-horizontal"></div><div class="wall-L-vertical"></div><span class="wall-number" style="top:8px;">4</span><div class="arrow-indicator" style="top:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-vertical" style="top: 33.3%; left: 100%;"><span class="wall-number">5</span><div class="arrow-indicator" style="top:-8px; right:-8px; display:none;"></div></div>
+                <div class="wall wall-vertical" style="top: 66.6%; left: 0;"><span class="wall-number">6</span><div class="arrow-indicator" style="top:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-L" style="top: 66.6%; left: 66.6%;"><div class="wall-L-horizontal"></div><div class="wall-L-vertical"></div><span class="wall-number" style="top:8px; transform:rotate(180deg);">7</span><div class="arrow-indicator" style="top:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-vertical" style="top: 66.6%; left: 100%;"><span class="wall-number">8</span><div class="arrow-indicator" style="top:-8px; right:-8px; display:none;"></div></div>
+                <div class="wall wall-horizontal" style="top: 100%; left: 33.3%;"><span class="wall-number">9</span><div class="arrow-indicator" style="bottom:-8px; left:-8px; display:none;"></div></div>
+                <div class="wall wall-horizontal" style="top: 100%; left: 66.6%;"><span class="wall-number">10</span><div class="arrow-indicator" style="bottom:-8px; left:-8px; display:none;"></div></div>
+
+                <div class="grid-line horizontal-line line-top-0"></div><div class="grid-line horizontal-line line-top-1"></div><div class="grid-line horizontal-line line-top-2"></div><div class="grid-line horizontal-line line-top-3"></div>
+                <div class="grid-line vertical-line line-left-0"></div><div class="grid-line vertical-line line-left-1"></div><div class="grid-line vertical-line line-left-2"></div><div class="grid-line vertical-line line-left-3"></div>
+
+                <div style="position: absolute; top: 10px; right: -220px; background-color: rgba(255, 255, 255, 0.95); border-radius: 8px; border: 1px solid #ddd; padding: 10px; font-size: 11px; max-width: 200px; z-index: 10;">
+                    <h4 style="margin: 0 0 8px 0; color: #333; font-size: 12px;">🔄 Dirección de Giros</h4>
+                    <div style="margin-bottom: 8px;"><strong>Horario:</strong> Sentido reloj</div>
+                    <div style="margin-bottom: 8px;"><strong>Antihorario:</strong> Contra reloj</div>
+                    <h4 style="margin: 8px 0 8px 0; color: #333; font-size: 12px;">🚪 Tipos de Puertas</h4>
+                    <div style="font-size: 10px;"><strong>Normales (1,2,3,5,6,8,9,10):</strong> Un eje<br><strong>En L (4,7):</strong> Múltiples posiciones</div>
+                </div>
+            </div>
         </div>
 
-        <div id="modal-areas" style="display:none; background: rgba(0,0,0,0.5); position: fixed; inset: 0; padding: 50px;">
-            <div style="background: white; padding: 20px;">
-                <h2>Registrar Áreas</h2>
-                <select id="selector-area"><option value="">Seleccione un área...</option></select>
+        <div style="text-align:center; margin-top:30px; display:none;" id="identificar-areas-container">
+            <button id="identificar-areas-btn" style="background:#1a472a;">Identificar Áreas</button>
+            <span id="num-areas" style="margin-left:20px; font-weight:bold; color:#1a472a; font-size:1.2rem;"></span>
+            <button id="cancelar-identificacion-btn" style="background:#dc3545; display:none; margin-left:20px;">Cancelar</button>
+            <button id="abrir-modal-areas-btn" style="background:#007bff; display:none; margin-left:20px;">Registrar áreas detectadas</button>
+        </div>
+
+        <div id="modal-areas" class="modal-edificio" style="display:none;">
+            <div class="modal-content-edificio" style="max-width:600px;">
+                <span class="close-modal-edificio" id="cerrar-modal-areas">&times;</span>
+                <h2>Registrar Áreas Detectadas</h2>
                 
-                <form id="form-area-individual" style="display:none;">
-                    <input type="text" id="nombre-area" name="nombre_area" placeholder="Nombre del área">
-                    <select id="encargado-area" name="encargado_area"></select>
-                    <input type="file" id="imagen-area" name="imagen_area">
-                    <input type="text" id="cuadrantes-area" name="cuadrantes_area" readonly>
-                    <input type="hidden" id="id-edificio-area" name="id_edificio">
-                    <input type="hidden" id="no-area" name="no_area">
-                    <button type="button" id="guardar-area-individual">Guardar Área</button>
+                <div class="form-group" style="margin-bottom:20px;">
+                    <label><strong>Seleccione el área a registrar:</strong></label>
+                    <select id="selector-area"><option value="">Seleccione un área...</option></select>
+                    <div id="areas-restantes" style="margin-top:10px; font-size:0.9em; color:#6c757d; display:none;"><strong>Áreas restantes: <span id="contador-areas">0</span></strong></div>
+                </div>
+
+                <form id="form-area-individual" enctype="multipart/form-data" style="display:none;">
+                    <div class="area-form-block">
+                        <label>Nombre del área:</label>
+                        <input type="text" id="nombre-area" name="nombre_area" required>
+                        <label>Encargado del área:</label>
+                        <select id="encargado-area" name="encargado_area" required></select>
+                        <label>Imagen del área:</label>
+                        <input type="file" id="imagen-area" name="imagen_area" accept="image/*">
+                        <label>Secciones:</label>
+                        <input type="text" id="cuadrantes-area" name="cuadrantes_area" class="cuadrantes-readonly" readonly>
+                        <input type="hidden" id="id-edificio-area" name="id_edificio">
+                        <input type="hidden" id="no-area" name="no_area">
+                        
+                        <div style="text-align:right; margin-top:15px;">
+                            <button type="button" id="guardar-area-individual" style="background:#28a745;">Guardar Área</button>
+                            <button type="button" id="limpiar-formulario" style="background:#6c757d;">Limpiar</button>
+                        </div>
+                    </div>
                 </form>
-                <button type="button" id="cerrar-modal">Cerrar</button>
+
+                <div id="areas-guardadas" style="margin-top:20px; display:none;">
+                    <h3 style="color:#1a472a;">Áreas Registradas:</h3>
+                    <div id="lista-areas-guardadas"></div>
+                </div>
+
+                <div style="text-align:right; margin-top:20px;">
+                    <button type="button" id="finalizar-registro" style="background:#1a472a; display:none;">Finalizar Registro</button>
+                    <button type="button" id="cancelar-areas" style="background:#dc3545;">Cancelar</button>
+                </div>
             </div>
         </div>
 
         <div class="areas-list">
-            <h2>Edificios Registrados</h2>
-            <table border="1" width="100%">
+            <h2 style="color: #1a472a; margin-bottom: 20px;">Edificios Registrados</h2>
+            <table>
                 <thead>
                     <tr>
-                        <th>Nombre</th>
-                        <th>Piso</th>
-                        <th>Acciones</th>
+                        <th style="width: 150px;">Nombre</th>
+                        <th style="width: 80px;">Piso</th>
+                        <th style="width: 120px;">Maqueta</th>
+                        <th style="width: 200px;">Imágenes</th>
+                        <th>Áreas</th>
+                        <th style="width: 120px;">Acciones</th>
                     </tr>
                 </thead>
                 <tbody id="tabla-edificios">
