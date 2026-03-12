@@ -1,5 +1,5 @@
 $(document).ready(function() {
-    $.get('http://localhost/maquetafinal/rest/public/datos-administrador-editar', function(res) {
+    $.get('http://localhost/Maqueta/rest/public/datos-administrador-editar', function(res) {
         if(res.status === 'success') {
             $('#usuario').val(res.personal.user);
             $('#contra').val(res.personal.contrasena);
@@ -7,7 +7,7 @@ $(document).ready(function() {
     });
     $('#formEditarPersonal').submit(function(e) {
         e.preventDefault();
-        $.post('http://localhost/maquetafinal/rest/public/actualizar-administrador', $(this).serialize(), function(res) {
+        $.post('http://localhost/Maqueta/rest/public/actualizar-administrador', $(this).serialize(), function(res) {
             if(res.status === 'success') {
                 Swal.fire({
                     icon: 'success',

@@ -1,5 +1,5 @@
 $(document).ready(function() {
-    $.get('http://localhost/maquetafinal/rest/public/check-session', function(data) {
+    $.get('http://localhost/Maqueta/rest/public/check-session', function(data) {
         if (data.logged === true) {
             $('#saludo').text('Bienvenido, ' + data.nombre);
             if(!data.valor)
@@ -12,5 +12,5 @@ $(document).ready(function() {
 
 $(".logout-btn").click(function(e) {
     e.preventDefault();
-    $.get('http://localhost/maquetafinal/rest/public/closesession', function(url){window.location.href=url});
+    $.get('http://localhost/Maqueta/rest/public/closesession', function(url){window.location.href=url});
 });

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Áreas</title>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <h1>Gestión de Áreas</h1>
+        
+        <div class="form-section" id="seccion-crear-edificio">
+            <h2>Crear Nuevo Edificio</h2>
+            <input type="text" id="nuevo-edificio-nombre" placeholder="Nombre del edificio">
+            <select id="nuevo-edificio-piso">
+                <option value="">Seleccione el piso</option>
+                <option value="piso1">Piso 1</option>
+                <option value="piso2">Piso 2</option>
+            </select>
+            <button type="button" id="guardar-nuevo-edificio">Crear Edificio</button>
+        </div>
+
+        <div class="maqueta-container" id="maqueta-container" style="display:none;">
+            </div>
+
+        <div id="identificar-areas-container" style="display:none;">
+            <button id="identificar-areas-btn">Identificar Áreas</button>
+            <span id="num-areas"></span>
+            <button id="abrir-modal-areas-btn" style="display:none;">Registrar áreas</button>
+        </div>
+
+        <div id="modal-areas" style="display:none; background: rgba(0,0,0,0.5); position: fixed; inset: 0; padding: 50px;">
+            <div style="background: white; padding: 20px;">
+                <h2>Registrar Áreas</h2>
+                <select id="selector-area"><option value="">Seleccione un área...</option></select>
+                
+                <form id="form-area-individual" style="display:none;">
+                    <input type="text" id="nombre-area" name="nombre_area" placeholder="Nombre del área">
+                    <select id="encargado-area" name="encargado_area"></select>
+                    <input type="file" id="imagen-area" name="imagen_area">
+                    <input type="text" id="cuadrantes-area" name="cuadrantes_area" readonly>
+                    <input type="hidden" id="id-edificio-area" name="id_edificio">
+                    <input type="hidden" id="no-area" name="no_area">
+                    <button type="button" id="guardar-area-individual">Guardar Área</button>
+                </form>
+                <button type="button" id="cerrar-modal">Cerrar</button>
+            </div>
+        </div>
+
+        <div class="areas-list">
+            <h2>Edificios Registrados</h2>
+            <table border="1" width="100%">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Piso</th>
+                        <th>Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="tabla-edificios">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+    <script src="js/jquery.js"></script>
+    <script src="js/maqueta.js"></script>
+</body>
+</html>

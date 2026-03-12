@@ -1,5 +1,5 @@
 $(document).ready(function() {
-    $.get('http://localhost/maquetafinal/rest/public/datos-personal-editar', function(res) {
+    $.get('http://localhost/Maqueta/rest/public/datos-personal-editar', function(res) {
         if(res.status === 'success') {
             $('#edit_nombres').val(res.personal.nombres);
             $('#edit_apellidos').val(res.personal.apellidos);
@@ -23,7 +23,7 @@ $(document).ready(function() {
 
     $('#formEditarPersonal').submit(function(e) {
         e.preventDefault();
-        $.post('http://localhost/maquetafinal/rest/public/actualizar-personal', $(this).serialize(), function(res) {
+        $.post('http://localhost/Maqueta/rest/public/actualizar-personal', $(this).serialize(), function(res) {
             if(res.status === 'success') {
                 Swal.fire({
                     icon: 'success',

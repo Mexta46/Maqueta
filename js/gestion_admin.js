@@ -11,7 +11,7 @@ $(document).ready(function() {
     };
 
     $.ajax({
-        url: 'http://localhost/maquetafinal/rest/public/agregar-administrador',
+        url: 'http://localhost/Maqueta/rest/public/agregar-administrador',
         type: 'POST',
         contentType: 'application/json',
         data: JSON.stringify(datos),
@@ -32,7 +32,7 @@ $(document).ready(function() {
 
 // 4. Función para listar personal
 function cargarTabla() {
-    $.get('http://localhost/maquetafinal/rest/public/obtener-administradores', function(data) {
+    $.get('http://localhost/Maqueta/rest/public/obtener-administradores', function(data) {
         let rows = '';
         data.forEach(p => {
             rows += `
@@ -52,14 +52,14 @@ function cargarTabla() {
 // 5. Función para eliminar
 function eliminarPersonal(id) {
     if(confirm('¿Estás seguro de eliminar a este trabajador?')) {
-        $.post('http://localhost/maquetafinal/rest/public/eliminar-administrador', { id: id }, function(res) {
+        $.post('http://localhost/Maqueta/rest/public/eliminar-administrador', { id: id }, function(res) {
             cargarTabla();
         });
     }
 }
 
 function editarPersonal(id) {
-    $.post('http://localhost/maquetafinal/rest/public/editar-administrador', { id: id }, function(res) {
+    $.post('http://localhost/Maqueta/rest/public/editar-administrador', { id: id }, function(res) {
         if(res.status)
             window.location.href=res.url;
         else

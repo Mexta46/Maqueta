@@ -22,20 +22,21 @@ $app->post('/login', function ($request, $response) {
             $_SESSION['user_id'] = $result['id_administrador'];
             $_SESSION['user_name'] = $result['user'];
             $_SESSION['is_logged'] = true;
+            $_SESSION['admin_id']=$_SESSION['user_id'];
             $_SESSION['last_activity'] = time();
 
-            return $response->withRedirect('/maquetafinal/inicio.html');
+            return $response->withRedirect('/Maqueta/inicio.html');
         } else {
             $db=null;
             $stmt=null;
             $mensaje="Credenciales de inicio denegadas";
-            return $response->withRedirect('/maquetafinal/index.html?msg='.$mensaje);
+            return $response->withRedirect('/Maqueta/index.html?msg='.$mensaje);
         }
     }
     catch(Exception $e){
         $db=null;
         $stmt=null;
-        return $response->withRedirect('/maquetafinal/index.html?msg='.$e);
+        return $response->withRedirect('/Maqueta/index.html?msg='.$e);
     }
 });
 
@@ -49,7 +50,7 @@ $app->get('/check-session', function ($request, $response) {
 
 $app->get('/closesession', function ($request, $response) {
     session_destroy();
-    return $response->withJson('/maquetafinal/index.html');
+    return $response->withJson('/Maqueta/index.html');
 });
 
 //personal
@@ -132,7 +133,7 @@ $app->post('/editar-personal', function ($request, $response) {
     try {
         $params = $request->getParsedBody();
         $_SESSION['idEdiar']=$params['id'];
-        return $response->withJson(['status' => 'success','url'=>'/maquetafinal/editar_personal.html']);
+        return $response->withJson(['status' => 'success','url'=>'/Maqueta/editar_personal.html']);
     } catch (Exception $e) {
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
@@ -212,7 +213,7 @@ $app->post('/editar-administrador', function ($request, $response) {
 
         return $response->withJson([
             'status' => 'success',
-            'url' => '/maquetafinal/editar_administrador.html'
+            'url' => '/Maqueta/editar_administrador.html'
         ]);
     } catch (Exception $e) {
         return $response->withJson([
@@ -343,4 +344,119 @@ $app->post('/actualizar-personal', function ($request, $response) {
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
 });
+
+// funcionamiento de la maqueta
+use \Psr\Http\Message\ServerRequestInterface as Request;
+use \Psr\Http\Message\ResponseInterface as Response;
+
+// Función auxiliar
+function generarConfiguracionInicial($piso) {
+    $numeroPiso = ($piso == 'piso1') ? '2' : '1';
+    return $numeroPiso . '%0,0,0,0,0,0,0,0,0,0%000000000';
+}
+
+// 1. Obtener datos iniciales
+$app->get('/datos_iniciales', function (Request $request, Response $response) {
+    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    
+    $personal_query = $conexion->query("SELECT id_personal, CONCAT(nombres, ' ', apellidos) as nombre_completo FROM personal");
+    $personal = [];
+    while ($row = $personal_query->fetch_assoc()) { $personal[] = $row; }
+
+    $queryEdificios = "SELECT e.id_edificio, e.nombre as edificio_nombre, e.piso as edificio_piso, e.imgMaqueta, e.configuracion,
+                       GROUP_CONCAT(CONCAT(a.id_area, ':', a.nombre, ':', COALESCE(p.id_personal, 0), ':', 
+                       COALESCE(CONCAT(p.nombres, ' ', p.apellidos), 'No asignado'), ':', COALESCE(a.imagen, 'Sin imagen'), ':', 
+                       COALESCE(a.cuadrantes, 'No especificados'), ':', COALESCE(a.NoArea, 0)) SEPARATOR '||') as areas_info
+                       FROM edificio e 
+                       LEFT JOIN area a ON e.id_edificio = a.id_edificio 
+                       LEFT JOIN personal p ON a.id_personal = p.id_personal
+                       GROUP BY e.id_edificio ORDER BY e.nombre, e.piso";
+    $edificios_query = $conexion->query($queryEdificios);
+    $edificios = [];
+    while ($row = $edificios_query->fetch_assoc()) { $edificios[] = $row; }
+
+    return $response->withJson(['personal' => $personal, 'edificios' => $edificios]);
+});
+
+// 2. Alta de edificio
+$app->post('/edificio/alta', function (Request $request, Response $response) {
+    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $parsedBody = $request->getParsedBody();
+    
+    $nombre = $conexion->real_escape_string($parsedBody['nombre'] ?? '');
+    $piso = $conexion->real_escape_string($parsedBody['piso'] ?? '');
+
+    if (!$nombre || !in_array($piso, ['piso1', 'piso2'])) {
+        return $response->withStatus(400);
+    }
+
+    $existe = $conexion->query("SELECT 1 FROM edificio WHERE nombre = '$nombre' AND piso = '$piso' LIMIT 1");
+    if ($existe && $existe->num_rows > 0) return $response->withStatus(409);
+
+    $config = generarConfiguracionInicial($piso);
+    $conexion->query("INSERT INTO edificio (nombre, piso, configuracion) VALUES ('$nombre', '$piso', '$config')");
+    
+    return $response->withJson(['id_edificio' => $conexion->insert_id]);
+});
+
+// 3. Guardar área individual
+$app->post('/area/guardar_individual', function (Request $request, Response $response) {
+    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $parsedBody = $request->getParsedBody();
+    $uploadedFiles = $request->getUploadedFiles();
+    
+    $id_edificio = (int)($parsedBody['id_edificio'] ?? 0);
+    $nombre = $conexion->real_escape_string($parsedBody['nombre_area'] ?? '');
+    $id_personal = (int)($parsedBody['encargado_area'] ?? 0);
+    $cuadrantes = $conexion->real_escape_string($parsedBody['cuadrantes_area'] ?? '');
+    $no_area = (int)($parsedBody['no_area'] ?? 0);
+
+    $imagen = '';
+    if (isset($uploadedFiles['imagen_area']) && $uploadedFiles['imagen_area']->getError() === UPLOAD_ERR_OK) {
+        $file = $uploadedFiles['imagen_area'];
+        $extension = pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
+        $imagen = uniqid() . '.' . $extension;
+        $target_dir = __DIR__ . '/../../uploads/areas/'; // Ajusta la ruta según la raíz de tu proyecto
+        if (!file_exists($target_dir)) mkdir($target_dir, 0777, true);
+        $file->moveTo($target_dir . $imagen);
+    }
+
+    $sql = "INSERT INTO area (nombre, id_edificio, id_personal, imagen, cuadrantes, NoArea) 
+            VALUES ('$nombre', $id_edificio, $id_personal, '$imagen', '$cuadrantes', $no_area)";
+    $conexion->query($sql);
+
+    return $response->withJson(['success' => true, 'area_id' => $conexion->insert_id]);
+});
+
+// 4. Guardar maqueta
+$app->post('/edificio/guardar_maqueta', function (Request $request, Response $response) {
+    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $parsedBody = $request->getParsedBody();
+    
+    $id_edificio = (int)$parsedBody['id_edificio'];
+    $imagen_base64 = $parsedBody['imagen_base64'];
+
+    $imagen_data = base64_decode(preg_replace('#^data:image/\w+;base64,#i', '', $imagen_base64));
+    $nombre_archivo = 'maqueta_' . $id_edificio . '_' . uniqid() . '.png';
+    $target_dir = __DIR__ . '/../../uploads/configuraciones/';
+    if (!file_exists($target_dir)) mkdir($target_dir, 0777, true);
+    
+    file_put_contents($target_dir . $nombre_archivo, $imagen_data);
+
+    $conexion->query("UPDATE edificio SET imgMaqueta = '$nombre_archivo' WHERE id_edificio = $id_edificio");
+
+    return $response->withJson(['success' => true, 'archivo' => $nombre_archivo]);
+});
+
+// 5. Eliminar edificio y sus áreas
+$app->post('/edificio/eliminar', function (Request $request, Response $response) {
+    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $id_edificio = (int)$request->getParsedBody()['id_edificio'];
+    
+    $conexion->query("DELETE FROM area WHERE id_edificio = $id_edificio");
+    $conexion->query("DELETE FROM edificio WHERE id_edificio = $id_edificio");
+    
+    return $response->withJson(['success' => true]);
+});
+
 ?>
