@@ -6,11 +6,11 @@ window.edificioActualPiso = null;
 window.modoEdicion = false;
 window.areasDetectadas = [];
 window.areasGuardadasList = [];
-window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0 } };
+// Agregados p6 y p7 para el cuarto C
+window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
 
 $(document).ready(function() {
     
-    // 1. CARGA INICIAL
     cargarDatosIniciales();
     actualizarColoresEnVivo();
 
@@ -81,7 +81,6 @@ $(document).ready(function() {
         });
     }
 
-    // 2. CREAR EDIFICIO
     $('#guardar-nuevo-edificio').on('click', function() {
         const nombre = $('#nuevo-edificio-nombre').val().trim();
         const piso = $('#nuevo-edificio-piso').val();
@@ -107,12 +106,20 @@ $(document).ready(function() {
             });
     });
 
-    // 3. MAQUETA: LÓGICA DE PUERTAS Y COLORES
     function resetearMaqueta() {
-        window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0 } };
+        window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
         document.querySelectorAll('.wall').forEach(wall => { wall.style.transform = 'rotate(0deg)'; });
         
-        $('#maqueta-grid').removeClass('bloqueada');
+        if (window.edificioActualPiso === 'piso2') {
+            $('#maqueta-grid').hide();
+            $('#maqueta-grid-p2').show();
+            $('#maqueta-grid-p2').removeClass('bloqueada');
+        } else {
+            $('#maqueta-grid-p2').hide();
+            $('#maqueta-grid').show();
+            $('#maqueta-grid').removeClass('bloqueada');
+        }
+
         $('.wall').css('pointer-events', 'auto');
         $('#identificar-areas-btn').show();
         $('#cancelar-identificacion-btn, #abrir-modal-areas-btn').hide();
@@ -121,47 +128,85 @@ $(document).ready(function() {
         actualizarColoresEnVivo();
     }
 
-    // Lógica para pintar las habitaciones en vivo
     function actualizarColoresEnVivo() {
         const p = window.states.servos;
         let d1 = p['p1'] === 1, d2 = p['p2'] === 1;
         let d3 = p['p3'] === 1, d4 = p['p4'] === 1, d5 = p['p5'] === 1;
+        let d6 = p['p6'] === 1, d7 = p['p7'] === 1; // Nuevas puertas de C
 
         let grupos = [];
         
-        // Evaluar Fila Superior
-        let g = [1];
-        if(d1) g.push(2); else { grupos.push(g); g = [2]; }
-        if(d2) g.push(3); else { grupos.push(g); g = [3]; }
-        grupos.push(g);
+        if (window.edificioActualPiso === 'piso2') {
+            // Lógica con algoritmo de conexión (para soportar que LC2, C y LC1 se puedan unir libremente)
+            let parent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+            function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
+            function union(i, j) { 
+                let rootI = find(i), rootJ = find(j);
+                if(rootI !== rootJ) parent[rootI] = rootJ;
+            }
 
-        // NOTA: EL PASILLO (4) YA NO SE AGREGA A LOS GRUPOS
+            if(d1) union(1, 2); // p1: une LC2 y LC3
+            if(d2) union(2, 3); // p2: une LC3 y LC4
+            if(d3) union(3, 4); // p3: une LC4 y Godes
+            if(d4) union(6, 7); // p4: une LC1 y Side
+            if(d5) union(8, 9); // p5: une K y Baño
+            if(d6) union(1, 5); // p6: une LC2(1) y C(5)
+            if(d7) union(5, 6); // p7: une C(5) y LC1(6)
 
-        // Evaluar Fila Inferior
-        g = [5];
-        if(d3) g.push(6); else { grupos.push(g); g = [6]; }
-        if(d4) g.push(7); else { grupos.push(g); g = [7]; }
-        if(d5) g.push(8); else { grupos.push(g); g = [8]; }
-        grupos.push(g);
+            let map = {};
+            for(let i = 1; i <= 9; i++) {
+                let root = find(i);
+                if(!map[root]) map[root] = [];
+                map[root].push(i);
+            }
+            grupos = Object.values(map);
+
+        } else {
+            // Lógica original Piso 1
+            let g = [1];
+            if(d1) g.push(2); else { grupos.push(g); g = [2]; }
+            if(d2) g.push(3); else { grupos.push(g); g = [3]; }
+            grupos.push(g);
+
+            g = [5];
+            if(d3) g.push(6); else { grupos.push(g); g = [6]; }
+            if(d4) g.push(7); else { grupos.push(g); g = [7]; }
+            if(d5) g.push(8); else { grupos.push(g); g = [8]; }
+            grupos.push(g);
+        }
 
         window.areasDetectadas = grupos;
 
-        // Limpiar (solo las que no son pasillo)
-        $('.room-btn:not(#btn-4)').css({'box-shadow': '', 'transform': ''});
+        $('.room-btn:not(.pasillo-static)').css({'box-shadow': '', 'transform': '', 'background-color': '#ccc'});
 
-        // Pintar según las reglas especificadas
         grupos.forEach((grupo) => {
             let color = '#ccc';
-            if (grupo.includes(1)) color = '#FFD54F';      // Amarillo
-            else if (grupo.includes(2)) color = '#AED581'; // Verde Claro
-            else if (grupo.includes(3)) color = '#64B5F6'; // Azul
-            else if (grupo.includes(5)) color = '#81C784'; // Verde Oscuro
-            else if (grupo.includes(6)) color = '#BA68C8'; // Morado
-            else if (grupo.includes(7)) color = '#FFB74D'; // Naranja
-            else if (grupo.includes(8)) color = '#4DD0E1'; // Cyan
+            // Tomamos el ID más pequeño del grupo para decidir el color principal
+            let minId = Math.min(...grupo);
+            
+            if (window.edificioActualPiso === 'piso2') {
+                if (minId === 1) color = '#FFD54F';      // LC2 (Amarillo)
+                else if (minId === 2) color = '#AED581'; // LC3 (Verde Claro)
+                else if (minId === 3) color = '#64B5F6'; // LC4 (Azul)
+                else if (minId === 4) color = '#FF8A65'; // Godes (Naranja Rojizo)
+                else if (minId === 5) color = '#81C784'; // C (Verde)
+                else if (minId === 6) color = '#BA68C8'; // LC1 (Morado)
+                else if (minId === 7) color = '#FFB74D'; // Side (Naranja)
+                else if (minId === 8) color = '#4DD0E1'; // K (Cyan)
+                else if (minId === 9) color = '#F06292'; // Baño (Rosa)
+            } else {
+                if (minId === 1) color = '#FFD54F';
+                else if (minId === 2) color = '#AED581';
+                else if (minId === 3) color = '#64B5F6';
+                else if (minId === 5) color = '#81C784';
+                else if (minId === 6) color = '#BA68C8';
+                else if (minId === 7) color = '#FFB74D';
+                else if (minId === 8) color = '#4DD0E1';
+            }
 
             grupo.forEach(id => {
-                const btn = document.getElementById(`btn-${id}`);
+                let btnId = window.edificioActualPiso === 'piso2' ? `btn2-${id}` : `btn-${id}`;
+                const btn = document.getElementById(btnId);
                 if (btn) {
                     btn.style.backgroundColor = color;
                     if (grupo.length > 1) btn.style.boxShadow = `0 0 15px ${color}`;
@@ -170,17 +215,22 @@ $(document).ready(function() {
         });
     }
 
-    // Clic en Puertas Verdes
     $(document).on('click', '.wall', function() {
-        if ($('#maqueta-grid').hasClass('bloqueada')) return;
+        if ($('#maqueta-grid').hasClass('bloqueada') || $('#maqueta-grid-p2').hasClass('bloqueada')) return;
         
         const id = $(this).data('id');
         const currentState = window.states.servos[id] || 0;
         const newState = currentState === 0 ? 1 : 0;
         
-        // Girar solo a la derecha
         let angulo = 0;
-        if(newState === 1) { angulo = $(this).hasClass('bisagra-arriba') ? -90 : 90; }
+        if(newState === 1) { 
+            // Si es una de las puertas horizontales, se abren rotando 90 grados hacia abajo
+            if($(this).hasClass('wall-horizontal')) {
+                angulo = 90;
+            } else {
+                angulo = $(this).hasClass('bisagra-arriba') ? -90 : 90; 
+            }
+        }
 
         $(this).css('transform', `rotate(${angulo}deg)`);
         window.states.servos[id] = newState;
@@ -188,29 +238,28 @@ $(document).ready(function() {
         actualizarColoresEnVivo();
     });
 
-    // 4. CONFIRMAR ÁREAS Y ENVIAR AL BACKEND
     $('#identificar-areas-btn').on('click', function() {
         const areas = window.areasDetectadas;
         $('#num-areas').text(`Salones formados: ${areas.length}`);
 
-        $('#maqueta-grid').addClass('bloqueada');
+        $('#maqueta-grid, #maqueta-grid-p2').addClass('bloqueada');
         $('.wall').css('pointer-events', 'none');
         
         $(this).hide();
         $('#cancelar-identificacion-btn').show();
         if(areas.length > 0) $('#abrir-modal-areas-btn').show();
 
-        // Mandar formato Piso%Servos%LEDs a la BD
         const numeroPiso = (window.edificioActualPiso === 'piso1') ? '1' : '2';
         const p = window.states.servos;
         
-        // Array de 10 servos (usamos 5)
-        const comandosServos = [p['p1'], p['p2'], p['p3'], p['p4'], p['p5'], 0,0,0,0,0].join(',');
+        // Incluimos p6 y p7 en la trama de configuración que se envía a la BD
+        const comandosServos = [p['p1'], p['p2'], p['p3'], p['p4'], p['p5'], p['p6'], p['p7'], 0, 0, 0].join(',');
 
-        // Array de 9 LEDs (usamos 8, el 4 siempre estará apagado "0" porque lo quitamos de los grupos)
         const estadoLeds = new Array(9).fill('0');
         areas.forEach(area => {
-            area.forEach(cuad => { estadoLeds[cuad - 1] = '1'; });
+            area.forEach(cuad => { 
+                if((cuad - 1) < 9) estadoLeds[cuad - 1] = '1'; 
+            });
         });
 
         const configuracion = numeroPiso + '%' + comandosServos + '%' + estadoLeds.join('');
@@ -223,7 +272,6 @@ $(document).ready(function() {
 
     $('#cancelar-identificacion-btn').on('click', function() { resetearMaqueta(); });
 
-    // 5. FLUJO DE GUARDADO INDIVIDUAL
     $('#abrir-modal-areas-btn').on('click', function() {
         window.areasGuardadasList = [];
         $('#selector-area').empty().append('<option value="">Seleccione un salón...</option>');
@@ -305,7 +353,6 @@ $(document).ready(function() {
     $('#cerrar-modal-areas, #cancelar-areas').on('click', function() { $('#modal-areas').hide(); });
     $('#finalizar-registro').on('click', function() { if(confirm('¿Finalizar?')) location.reload(); });
 
-    // 6. EDITAR Y BORRAR
     $(document).on('click', '.btn-borrar', function() {
         const id = $(this).data('id');
         if (confirm('¿Seguro que deseas borrar este edificio y sus salones?')) {
