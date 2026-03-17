@@ -3,7 +3,6 @@ $app->get('/prueba', function ($request, $response) {
     echo "Hola";
 }); 
 
-// index
 $app->post('/login', function ($request, $response) {
     try{
         $params = $request->getParsedBody();
@@ -274,7 +273,6 @@ $app->post('/actualizar-administrador', function ($request, $response) {
     }
 });
 
-// editar personal
 $app->get('/datos-personal-editar', function ($request, $response) {
     try {
         if (!isset($_SESSION['idEdiar'])) {
@@ -345,17 +343,14 @@ $app->post('/actualizar-personal', function ($request, $response) {
     }
 });
 
-// funcionamiento de la maqueta
 use \Psr\Http\Message\ServerRequestInterface as Request;
 use \Psr\Http\Message\ResponseInterface as Response;
 
-// Función auxiliar
 function generarConfiguracionInicial($piso) {
     $numeroPiso = ($piso == 'piso1') ? '2' : '1';
     return $numeroPiso . '%0,0,0,0,0,0,0,0,0,0%000000000';
 }
 
-// 1. Obtener datos iniciales
 $app->get('/datos_iniciales', function (Request $request, Response $response) {
     $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
     
@@ -378,7 +373,6 @@ $app->get('/datos_iniciales', function (Request $request, Response $response) {
     return $response->withJson(['personal' => $personal, 'edificios' => $edificios]);
 });
 
-// 2. Alta de edificio
 $app->post('/edificio/alta', function (Request $request, Response $response) {
     $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
     $parsedBody = $request->getParsedBody();
@@ -399,7 +393,6 @@ $app->post('/edificio/alta', function (Request $request, Response $response) {
     return $response->withJson(['id_edificio' => $conexion->insert_id]);
 });
 
-// 3. Guardar área individual
 $app->post('/area/guardar_individual', function (Request $request, Response $response) {
     $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
     $parsedBody = $request->getParsedBody();
@@ -416,7 +409,7 @@ $app->post('/area/guardar_individual', function (Request $request, Response $res
         $file = $uploadedFiles['imagen_area'];
         $extension = pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
         $imagen = uniqid() . '.' . $extension;
-        $target_dir = __DIR__ . '/../../uploads/areas/'; // Ajusta la ruta según la raíz de tu proyecto
+        $target_dir = __DIR__ . '/../../uploads/areas/';
         if (!file_exists($target_dir)) mkdir($target_dir, 0777, true);
         $file->moveTo($target_dir . $imagen);
     }
@@ -428,7 +421,6 @@ $app->post('/area/guardar_individual', function (Request $request, Response $res
     return $response->withJson(['success' => true, 'area_id' => $conexion->insert_id]);
 });
 
-// 4. Guardar maqueta
 $app->post('/edificio/guardar_maqueta', function (Request $request, Response $response) {
     $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
     $parsedBody = $request->getParsedBody();
@@ -448,7 +440,6 @@ $app->post('/edificio/guardar_maqueta', function (Request $request, Response $re
     return $response->withJson(['success' => true, 'archivo' => $nombre_archivo]);
 });
 
-// 5. Eliminar edificio y sus áreas
 $app->post('/edificio/eliminar', function (Request $request, Response $response) {
     $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
     $id_edificio = (int)$request->getParsedBody()['id_edificio'];
