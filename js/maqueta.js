@@ -1,12 +1,10 @@
 const API_URL = 'http://localhost/Maqueta/rest/public';
-// ====== VARIABLES GLOBALES ======
 window.edificioActualId = null;
 window.edificioActualNombre = null;
 window.edificioActualPiso = null;
 window.modoEdicion = false;
 window.areasDetectadas = [];
 window.areasGuardadasList = [];
-// Agregados p6 y p7 para el cuarto C
 window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
 
 $(document).ready(function() {
@@ -132,12 +130,11 @@ $(document).ready(function() {
         const p = window.states.servos;
         let d1 = p['p1'] === 1, d2 = p['p2'] === 1;
         let d3 = p['p3'] === 1, d4 = p['p4'] === 1, d5 = p['p5'] === 1;
-        let d6 = p['p6'] === 1, d7 = p['p7'] === 1; // Nuevas puertas de C
+        let d6 = p['p6'] === 1, d7 = p['p7'] === 1;
 
         let grupos = [];
         
         if (window.edificioActualPiso === 'piso2') {
-            // Lógica con algoritmo de conexión (para soportar que LC2, C y LC1 se puedan unir libremente)
             let parent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
             function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
             function union(i, j) { 
@@ -145,13 +142,13 @@ $(document).ready(function() {
                 if(rootI !== rootJ) parent[rootI] = rootJ;
             }
 
-            if(d1) union(1, 2); // p1: une LC2 y LC3
-            if(d2) union(2, 3); // p2: une LC3 y LC4
-            if(d3) union(3, 4); // p3: une LC4 y Godes
-            if(d4) union(6, 7); // p4: une LC1 y Side
-            if(d5) union(8, 9); // p5: une K y Baño
-            if(d6) union(1, 5); // p6: une LC2(1) y C(5)
-            if(d7) union(5, 6); // p7: une C(5) y LC1(6)
+            if(d1) union(1, 2);
+            if(d2) union(2, 3);
+            if(d3) union(3, 4);
+            if(d4) union(6, 7);
+            if(d5) union(8, 9);
+            if(d6) union(1, 5);
+            if(d7) union(5, 6);
 
             let map = {};
             for(let i = 1; i <= 9; i++) {
@@ -162,7 +159,6 @@ $(document).ready(function() {
             grupos = Object.values(map);
 
         } else {
-            // Lógica original Piso 1
             let g = [1];
             if(d1) g.push(2); else { grupos.push(g); g = [2]; }
             if(d2) g.push(3); else { grupos.push(g); g = [3]; }
@@ -181,19 +177,18 @@ $(document).ready(function() {
 
         grupos.forEach((grupo) => {
             let color = '#ccc';
-            // Tomamos el ID más pequeño del grupo para decidir el color principal
             let minId = Math.min(...grupo);
             
             if (window.edificioActualPiso === 'piso2') {
-                if (minId === 1) color = '#FFD54F';      // LC2 (Amarillo)
-                else if (minId === 2) color = '#AED581'; // LC3 (Verde Claro)
-                else if (minId === 3) color = '#64B5F6'; // LC4 (Azul)
-                else if (minId === 4) color = '#FF8A65'; // Godes (Naranja Rojizo)
-                else if (minId === 5) color = '#81C784'; // C (Verde)
-                else if (minId === 6) color = '#BA68C8'; // LC1 (Morado)
-                else if (minId === 7) color = '#FFB74D'; // Side (Naranja)
-                else if (minId === 8) color = '#4DD0E1'; // K (Cyan)
-                else if (minId === 9) color = '#F06292'; // Baño (Rosa)
+                if (minId === 1) color = '#FFD54F'; 
+                else if (minId === 2) color = '#AED581';
+                else if (minId === 3) color = '#64B5F6';
+                else if (minId === 4) color = '#FF8A65';
+                else if (minId === 5) color = '#81C784';
+                else if (minId === 6) color = '#BA68C8';
+                else if (minId === 7) color = '#FFB74D';
+                else if (minId === 8) color = '#4DD0E1';
+                else if (minId === 9) color = '#F06292';
             } else {
                 if (minId === 1) color = '#FFD54F';
                 else if (minId === 2) color = '#AED581';
@@ -224,7 +219,6 @@ $(document).ready(function() {
         
         let angulo = 0;
         if(newState === 1) { 
-            // Si es una de las puertas horizontales, se abren rotando 90 grados hacia abajo
             if($(this).hasClass('wall-horizontal')) {
                 angulo = 90;
             } else {
@@ -252,7 +246,6 @@ $(document).ready(function() {
         const numeroPiso = (window.edificioActualPiso === 'piso1') ? '1' : '2';
         const p = window.states.servos;
         
-        // Incluimos p6 y p7 en la trama de configuración que se envía a la BD
         const comandosServos = [p['p1'], p['p2'], p['p3'], p['p4'], p['p5'], p['p6'], p['p7'], 0, 0, 0].join(',');
 
         const estadoLeds = new Array(9).fill('0');

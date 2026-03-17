@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost
--- Tiempo de generación: 12-03-2026 a las 05:48:45
+-- Tiempo de generación: 18-03-2026 a las 00:38:57
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -84,7 +84,8 @@ CREATE TABLE `edificio` (
 
 INSERT INTO `edificio` (`id_edificio`, `nombre`, `piso`, `imgMaqueta`, `configuracion`) VALUES
 (107, 'ssss', 'piso1', NULL, '2%0,0,0,0,0,0,0,0,0,0%000000000'),
-(106, 'Nuevo', 'piso1', 'maqueta_106_69b230ea1e91d.png', '2%0,0,0,0,0,0,0,0,0,0%000000000');
+(106, 'Nuevo', 'piso1', 'maqueta_106_69b230ea1e91d.png', '2%0,0,0,0,0,0,0,0,0,0%000000000'),
+(108, 'asdasd', 'piso2', NULL, '1%0,0,0,0,0,0,0,0,0,0%000000000');
 
 -- --------------------------------------------------------
 
@@ -192,7 +193,7 @@ ALTER TABLE `area`
 -- AUTO_INCREMENT de la tabla `edificio`
 --
 ALTER TABLE `edificio`
-  MODIFY `id_edificio` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=108;
+  MODIFY `id_edificio` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=109;
 
 --
 -- AUTO_INCREMENT de la tabla `horario`
