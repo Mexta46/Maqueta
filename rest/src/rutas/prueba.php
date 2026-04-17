@@ -352,7 +352,7 @@ function generarConfiguracionInicial($piso) {
 }
 
 $app->get('/datos_iniciales', function (Request $request, Response $response) {
-    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $conexion = (ClaseConexion::singleton())->dbh;
     
     $personal_query = $conexion->query("SELECT id_personal, CONCAT(nombres, ' ', apellidos) as nombre_completo FROM personal");
     $personal = [];
@@ -374,7 +374,7 @@ $app->get('/datos_iniciales', function (Request $request, Response $response) {
 });
 
 $app->post('/edificio/alta', function (Request $request, Response $response) {
-    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
     
     $nombre = $conexion->real_escape_string($parsedBody['nombre'] ?? '');
@@ -394,7 +394,7 @@ $app->post('/edificio/alta', function (Request $request, Response $response) {
 });
 
 $app->post('/area/guardar_individual', function (Request $request, Response $response) {
-    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
     $uploadedFiles = $request->getUploadedFiles();
     
@@ -422,7 +422,7 @@ $app->post('/area/guardar_individual', function (Request $request, Response $res
 });
 
 $app->post('/edificio/guardar_maqueta', function (Request $request, Response $response) {
-    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
     
     $id_edificio = (int)$parsedBody['id_edificio'];
@@ -441,7 +441,7 @@ $app->post('/edificio/guardar_maqueta', function (Request $request, Response $re
 });
 
 $app->post('/edificio/eliminar', function (Request $request, Response $response) {
-    $conexion = new mysqli("localhost", "root", "", "gestion_edificio");
+    $conexion = (ClaseConexion::singleton())->dbh;
     $id_edificio = (int)$request->getParsedBody()['id_edificio'];
     
     $conexion->query("DELETE FROM area WHERE id_edificio = $id_edificio");
