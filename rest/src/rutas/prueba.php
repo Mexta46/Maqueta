@@ -347,17 +347,19 @@ use \Psr\Http\Message\ServerRequestInterface as Request;
 use \Psr\Http\Message\ResponseInterface as Response;
 
 function generarConfiguracionInicial($piso) {
-    $numeroPiso = ($piso == 'piso1') ? '2' : '1';
+    $numeroPiso = ($piso == 'piso1') ? '1' : '2';
     return $numeroPiso . '%0,0,0,0,0,0,0,0,0,0%000000000';
 }
 
 $app->get('/datos_iniciales', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     
-    $personal_query = $conexion->query("SELECT id_personal, CONCAT(nombres, ' ', apellidos) as nombre_completo FROM personal");
-    $personal = [];
-    while ($row = $personal_query->fetch_assoc()) { $personal[] = $row; }
+    $stmtP = $conexion->prepare("SELECT id_personal, CONCAT(nombres, ' ', apellidos) as nombre_completo FROM personal");
+    $stmtP->execute();
+    $personal = $stmtP->fetchAll(PDO::FETCH_ASSOC);
 
+    $conexion->exec("SET SESSION group_concat_max_len = 1000000");
+    
     $queryEdificios = "SELECT e.id_edificio, e.nombre as edificio_nombre, e.piso as edificio_piso, e.imgMaqueta, e.configuracion,
                        GROUP_CONCAT(CONCAT(a.id_area, ':', a.nombre, ':', COALESCE(p.id_personal, 0), ':', 
                        COALESCE(CONCAT(p.nombres, ' ', p.apellidos), 'No asignado'), ':', COALESCE(a.imagen, 'Sin imagen'), ':', 
@@ -366,9 +368,10 @@ $app->get('/datos_iniciales', function (Request $request, Response $response) {
                        LEFT JOIN area a ON e.id_edificio = a.id_edificio 
                        LEFT JOIN personal p ON a.id_personal = p.id_personal
                        GROUP BY e.id_edificio ORDER BY e.nombre, e.piso";
-    $edificios_query = $conexion->query($queryEdificios);
-    $edificios = [];
-    while ($row = $edificios_query->fetch_assoc()) { $edificios[] = $row; }
+    
+    $stmtE = $conexion->prepare($queryEdificios);
+    $stmtE->execute();
+    $edificios = $stmtE->fetchAll(PDO::FETCH_ASSOC);
 
     return $response->withJson(['personal' => $personal, 'edificios' => $edificios]);
 });
@@ -377,20 +380,21 @@ $app->post('/edificio/alta', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
     
-    $nombre = $conexion->real_escape_string($parsedBody['nombre'] ?? '');
-    $piso = $conexion->real_escape_string($parsedBody['piso'] ?? '');
+    $nombre = $parsedBody['nombre'] ?? '';
+    $piso = $parsedBody['piso'] ?? '';
 
-    if (!$nombre || !in_array($piso, ['piso1', 'piso2'])) {
-        return $response->withStatus(400);
-    }
+    if (!$nombre || !in_array($piso, ['piso1', 'piso2'])) return $response->withStatus(400);
 
-    $existe = $conexion->query("SELECT 1 FROM edificio WHERE nombre = '$nombre' AND piso = '$piso' LIMIT 1");
-    if ($existe && $existe->num_rows > 0) return $response->withStatus(409);
+    $stmtCheck = $conexion->prepare("SELECT 1 FROM edificio WHERE nombre = ? AND piso = ? LIMIT 1");
+    $stmtCheck->execute([$nombre, $piso]);
+    
+    if ($stmtCheck->fetch()) return $response->withStatus(409);
 
     $config = generarConfiguracionInicial($piso);
-    $conexion->query("INSERT INTO edificio (nombre, piso, configuracion) VALUES ('$nombre', '$piso', '$config')");
+    $stmtIns = $conexion->prepare("INSERT INTO edificio (nombre, piso, configuracion) VALUES (?, ?, ?)");
+    $stmtIns->execute([$nombre, $piso, $config]);
     
-    return $response->withJson(['id_edificio' => $conexion->insert_id]);
+    return $response->withJson(['id_edificio' => $conexion->lastInsertId()]);
 });
 
 $app->post('/area/guardar_individual', function (Request $request, Response $response) {
@@ -399,26 +403,22 @@ $app->post('/area/guardar_individual', function (Request $request, Response $res
     $uploadedFiles = $request->getUploadedFiles();
     
     $id_edificio = (int)($parsedBody['id_edificio'] ?? 0);
-    $nombre = $conexion->real_escape_string($parsedBody['nombre_area'] ?? '');
+    $nombre = $parsedBody['nombre_area'] ?? '';
     $id_personal = (int)($parsedBody['encargado_area'] ?? 0);
-    $cuadrantes = $conexion->real_escape_string($parsedBody['cuadrantes_area'] ?? '');
+    $cuadrantes = $parsedBody['cuadrantes_area'] ?? '';
     $no_area = (int)($parsedBody['no_area'] ?? 0);
 
     $imagen = '';
     if (isset($uploadedFiles['imagen_area']) && $uploadedFiles['imagen_area']->getError() === UPLOAD_ERR_OK) {
         $file = $uploadedFiles['imagen_area'];
-        $extension = pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
-        $imagen = uniqid() . '.' . $extension;
-        $target_dir = __DIR__ . '/../../uploads/areas/';
-        if (!file_exists($target_dir)) mkdir($target_dir, 0777, true);
-        $file->moveTo($target_dir . $imagen);
+        $imagen = uniqid() . '.' . pathinfo($file->getClientFilename(), PATHINFO_EXTENSION);
+        $file->moveTo(__DIR__ . '/../../uploads/areas/' . $imagen);
     }
 
-    $sql = "INSERT INTO area (nombre, id_edificio, id_personal, imagen, cuadrantes, NoArea) 
-            VALUES ('$nombre', $id_edificio, $id_personal, '$imagen', '$cuadrantes', $no_area)";
-    $conexion->query($sql);
+    $stmt = $conexion->prepare("INSERT INTO area (nombre, id_edificio, id_personal, imagen, cuadrantes, NoArea) VALUES (?, ?, ?, ?, ?, ?)");
+    $stmt->execute([$nombre, $id_edificio, $id_personal, $imagen, $cuadrantes, $no_area]);
 
-    return $response->withJson(['success' => true, 'area_id' => $conexion->insert_id]);
+    return $response->withJson(['success' => true, 'area_id' => $conexion->lastInsertId()]);
 });
 
 $app->post('/edificio/guardar_maqueta', function (Request $request, Response $response) {
@@ -430,24 +430,52 @@ $app->post('/edificio/guardar_maqueta', function (Request $request, Response $re
 
     $imagen_data = base64_decode(preg_replace('#^data:image/\w+;base64,#i', '', $imagen_base64));
     $nombre_archivo = 'maqueta_' . $id_edificio . '_' . uniqid() . '.png';
-    $target_dir = __DIR__ . '/../../uploads/configuraciones/';
-    if (!file_exists($target_dir)) mkdir($target_dir, 0777, true);
-    
-    file_put_contents($target_dir . $nombre_archivo, $imagen_data);
+    file_put_contents(__DIR__ . '/../../uploads/configuraciones/' . $nombre_archivo, $imagen_data);
 
-    $conexion->query("UPDATE edificio SET imgMaqueta = '$nombre_archivo' WHERE id_edificio = $id_edificio");
+    $stmt = $conexion->prepare("UPDATE edificio SET imgMaqueta = ? WHERE id_edificio = ?");
+    $stmt->execute([$nombre_archivo, $id_edificio]);
 
     return $response->withJson(['success' => true, 'archivo' => $nombre_archivo]);
 });
 
 $app->post('/edificio/eliminar', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
-    $id_edificio = (int)$request->getParsedBody()['id_edificio'];
+    $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
     
-    $conexion->query("DELETE FROM area WHERE id_edificio = $id_edificio");
-    $conexion->query("DELETE FROM edificio WHERE id_edificio = $id_edificio");
-    
-    return $response->withJson(['success' => true]);
+    try {
+        $conexion->beginTransaction();
+
+        $stmt1 = $conexion->prepare("DELETE FROM area WHERE id_edificio = ?");
+        $stmt1->execute([$id_edificio]);
+
+        $stmt2 = $conexion->prepare("DELETE FROM edificio WHERE id_edificio = ?");
+        $stmt2->execute([$id_edificio]);
+
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
+$app->post('/edificio/actualizar_configuracion', function(Request $request,Response $response){
+    $conexion=(ClaseConexion::singleton())->dbh;
+    $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
+    $configuracion = $request->getParsedBody()['configuracion'];
+
+    try {
+        $conexion->beginTransaction();
+
+        $stmt1 = $conexion->prepare("UPDATE edificio SET configuracion = ? WHERE id_edificio = ?");
+        $stmt1->execute([$configuracion,$id_edificio]);
+
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
 });
 
 ?>

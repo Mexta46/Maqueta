@@ -5,7 +5,7 @@ window.edificioActualPiso = null;
 window.modoEdicion = false;
 window.areasDetectadas = [];
 window.areasGuardadasList = [];
-window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
+window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 }, colores:{ p1: "", p2: "", p3: "", p4: "", p5: "", p6: "", p7: "" } };
 
 $(document).ready(function() {
     
@@ -200,6 +200,12 @@ $(document).ready(function() {
             }
 
             grupo.forEach(id => {
+                if (color === '#ccc') {
+                    window.states.colores['p' + id] = "000000";
+                } else {
+                    window.states.colores['p' + id] = color.replace('#', '');
+                }
+
                 let btnId = window.edificioActualPiso === 'piso2' ? `btn2-${id}` : `btn-${id}`;
                 const btn = document.getElementById(btnId);
                 if (btn) {
@@ -255,7 +261,7 @@ $(document).ready(function() {
             });
         });
 
-        const configuracion = numeroPiso + '%' + comandosServos + '%' + estadoLeds.join('');
+        const configuracion = numeroPiso + '%' + comandosServos + '%' + estadoLeds.join(',');
         
         $.post(`${API_URL}/edificio/actualizar_configuracion`, {
             id_edificio: window.edificioActualId,
@@ -363,5 +369,22 @@ $(document).ready(function() {
         $('#maqueta-container, #identificar-areas-container').show();
         $('#identificar-areas-btn').text('Reconfigurar Salones');
         resetearMaqueta();
+    });
+
+    // Variables globales (al principio del archivo)
+    let port;
+    let writer;
+
+    // 1. Vincular el botón de conexión
+    $('#btn-conectar-usb').on('click', async function() {
+        try {
+            port = await navigator.serial.requestPort();
+            await port.open({ baudRate: 115200 });
+            writer = port.writable.getWriter();
+            $(this).text("✅ Maqueta Conectada").css("background", "#28a745");
+        } catch (err) {
+            console.error("Error al conectar:", err);
+            alert("No se pudo conectar al puerto serial.");
+        }
     });
 });
