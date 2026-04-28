@@ -99,6 +99,7 @@
             <span id="num-areas" style="margin-left:20px; font-weight:bold; color:#1a472a; font-size:1.2rem;"></span>
             <button id="cancelar-identificacion-btn" style="background:#dc3545; display:none; margin-left:20px;">Cancelar</button>
             <button id="abrir-modal-areas-btn" style="background:#007bff; display:none; margin-left:20px;">Registrar áreas detectadas</button>
+            <button id="guardar-todo-btn" style="background:#28a745; display:none; margin-left:20px;">Guardar</button>
         </div>
 
         <div id="modal-areas" class="modal-edificio" style="display:none;">
@@ -126,20 +127,19 @@
                         <input type="hidden" id="no-area" name="no_area">
                         
                         <div style="text-align:right; margin-top:15px;">
-                            <button type="button" id="guardar-area-individual" style="background:#28a745;">Guardar Salón</button>
+                            <button type="button" id="guardar-area-individual" style="background:#28a745;">Guardar Salón (Temporal)</button>
                             <button type="button" id="limpiar-formulario" style="background:#6c757d;">Limpiar</button>
                         </div>
                     </div>
                 </form>
 
                 <div id="areas-guardadas" style="margin-top:20px; display:none;">
-                    <h3 style="color:#1a472a;">Salones Registrados:</h3>
+                    <h3 style="color:#1a472a;">Salones Registrados (Pendientes de guardar):</h3>
                     <div id="lista-areas-guardadas"></div>
                 </div>
 
                 <div style="text-align:right; margin-top:20px;">
-                    <button type="button" id="finalizar-registro" style="background:#1a472a; display:none;">Finalizar Registro</button>
-                    <button type="button" id="cancelar-areas" style="background:#dc3545;">Cancelar</button>
+                    <button type="button" id="cancelar-areas" style="background:#dc3545;">Cerrar Modal</button>
                 </div>
             </div>
         </div>

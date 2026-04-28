@@ -5,6 +5,7 @@ window.edificioActualPiso = null;
 window.modoEdicion = false;
 window.areasDetectadas = [];
 window.areasGuardadasList = [];
+window.configuracionPendiente = null; 
 window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 }, colores:{ p1: "000000", p2: "000000", p3: "000000", p4: "000000", p5: "000000", p6: "000000", p7: "000000", p8: "000000", p9: "000000" } };
 
 $(document).ready(function() {
@@ -91,6 +92,7 @@ $(document).ready(function() {
                 window.edificioActualNombre = nombre;
                 window.edificioActualPiso = piso;
                 window.modoEdicion = false;
+                window.configuracionPendiente = null;
                 
                 $('#nuevo-edificio-nombre').val('');
                 $('#nuevo-edificio-piso').val('');
@@ -105,7 +107,6 @@ $(document).ready(function() {
     });
 
     function resetearMaqueta() {
-        // Restauramos tanto servos como colores a su estado inicial
         window.states = { 
             servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 },
             colores:{ p1: "000000", p2: "000000", p3: "000000", p4: "000000", p5: "000000", p6: "000000", p7: "000000", p8: "000000", p9: "000000" }
@@ -125,7 +126,7 @@ $(document).ready(function() {
 
         $('.wall').css('pointer-events', 'auto');
         $('#identificar-areas-btn').show();
-        $('#cancelar-identificacion-btn, #abrir-modal-areas-btn').hide();
+        $('#cancelar-identificacion-btn, #abrir-modal-areas-btn', '#guardar-todo-btn').hide();
         $('#num-areas').text('');
         
         actualizarColoresEnVivo();
@@ -247,13 +248,18 @@ $(document).ready(function() {
         const areas = window.areasDetectadas;
         $('#num-areas').text(`Salones formados: ${areas.length}`);
 
+        // Bloqueamos la maqueta para que no se muevan más los muros
         $('#maqueta-grid, #maqueta-grid-p2').addClass('bloqueada');
         $('.wall').css('pointer-events', 'none');
         
         $(this).hide();
         $('#cancelar-identificacion-btn').show();
+        
+        // Mostrar botones de acción, incluyendo el nuevo botón Guardar
         if(areas.length > 0) $('#abrir-modal-areas-btn').show();
+        $('#guardar-todo-btn').show();
 
+        // Calculamos la configuración pero NO LA GUARDAMOS en la BD todavía
         const numeroPiso = (window.edificioActualPiso === 'piso1') ? '1' : '2';
         const p = window.states.servos;
         const c = window.states.colores;
@@ -267,17 +273,39 @@ $(document).ready(function() {
             });
         });
 
-        const configuracion = numeroPiso==2? 
+        // La guardamos en la variable global para usarla al final
+        window.configuracionPendiente = numeroPiso == 2 ? 
         (numeroPiso + '%' + comandosServos + '%' + [c['p1'], c['p2'], c['p3'], c['p4'], c['p5'], c['p6'], c['p7'], c['p8'], c['p9']].join(',')):
         (numeroPiso + '%' + comandosServos + '%' + estadoLeds.join(','));
-        
-        $.post(`${API_URL}/edificio/actualizar_configuracion`, {
-            id_edificio: window.edificioActualId,
-            configuracion: configuracion
-        });
     });
 
-    $('#cancelar-identificacion-btn').on('click', function() { resetearMaqueta(); });
+    // Acción para cancelar y regresar al estado inicial
+    $('#cancelar-identificacion-btn').on('click', function() { 
+        // 1. Ocultar modales
+        $('#modal-areas').hide();
+        
+        // 2. Desbloquear los muros
+        $('#maqueta-grid, #maqueta-grid-p2').removeClass('bloqueada');
+        $('.wall').css('pointer-events', 'auto');
+        
+        // 3. Ocultar la maqueta
+        $('#maqueta-container, #identificar-areas-container').hide();
+        
+        // 4. Mostrar el formulario original
+        $('#contenedor-formulario-edificio').show();
+        
+        // 5. Resetear variables y vista
+        resetearMaqueta();
+        window.areasGuardadasList = [];
+        window.configuracionPendiente = null;
+        
+        // Restaurar botones a su estado inicial
+        $('#identificar-areas-btn').text('Identificar Áreas').show();
+        $('#cancelar-identificacion-btn, #abrir-modal-areas-btn, #guardar-todo-btn').hide();
+        $('#num-areas').text('');
+    });
+
+    $('#cerrar-modal-areas, #cancelar-areas').on('click', function() { $('#modal-areas').hide(); });
 
     $('#abrir-modal-areas-btn').on('click', function() {
         window.areasGuardadasList = [];
@@ -317,48 +345,79 @@ $(document).ready(function() {
 
     $('#guardar-area-individual').on('click', function() {
         let formData = new FormData($('#form-area-individual')[0]);
-        if(window.modoEdicion) formData.append('modo_edicion', '1');
-
         if(!formData.get('nombre_area') || !formData.get('encargado_area')) return alert("Complete los campos requeridos");
 
-        $.ajax({
-            url: `${API_URL}/area/guardar_individual`,
-            type: 'POST',
-            data: formData,
-            processData: false, contentType: false,
-            success: function(res) {
-                const nombreEncargado = $("#encargado-area option:selected").text();
-                window.areasGuardadasList.push({
-                    nombre: formData.get('nombre_area'),
-                    encargado: nombreEncargado,
-                    cuadrantes: formData.get('cuadrantes_area')
+        // GUARDAMOS EN MEMORIA (DOM), NO EN BASE DE DATOS TODAVÍA
+        const nombreEncargado = $("#encargado-area option:selected").text();
+        
+        window.areasGuardadasList.push({
+            nombre: formData.get('nombre_area'),
+            encargado: nombreEncargado,
+            cuadrantes: formData.get('cuadrantes_area'),
+            formDataObj: formData // Guardamos el objeto para enviarlo después
+        });
+        
+        $('#form-area-individual')[0].reset();
+        $('#form-area-individual').hide();
+        $('#selector-area').val('');
+        
+        $('#lista-areas-guardadas').empty();
+        window.areasGuardadasList.forEach(a => {
+            $('#lista-areas-guardadas').append(`<div style="background:#f8f9fa; border:1px solid #dee2e6; border-radius:4px; padding:10px; margin-bottom:10px;"><strong>${a.nombre}</strong><br><small>Encargado: ${a.encargado} | Conformado por: ${a.cuadrantes}</small></div>`);
+        });
+        $('#areas-guardadas').show();
+        
+        actualizarContadorAreas();
+    });
+
+    // MASTER SAVE: Ejecutar todas las peticiones a la BD (Ahora activado desde el botón de la vista principal)
+    $('#guardar-todo-btn').on('click', async function() { 
+        if(!confirm('¿Estás seguro de guardar toda la configuración en la base de datos?')) return;
+
+        // Deshabilitar botón para evitar doble clic
+        $(this).text('Guardando...').css('background', '#6c757d').prop('disabled', true);
+
+        try {
+            // 1. Guardar la configuración de los servos y colores
+            if (window.configuracionPendiente) {
+                await $.post(`${API_URL}/edificio/actualizar_configuracion`, {
+                    id_edificio: window.edificioActualId,
+                    configuracion: window.configuracionPendiente
                 });
-                
-                $('#form-area-individual')[0].reset();
-                $('#form-area-individual').hide();
-                $('#selector-area').val('');
-                
-                $('#lista-areas-guardadas').empty();
-                window.areasGuardadasList.forEach(a => {
-                    $('#lista-areas-guardadas').append(`<div style="background:#f8f9fa; border:1px solid #dee2e6; border-radius:4px; padding:10px; margin-bottom:10px;"><strong>${a.nombre}</strong><br><small>Encargado: ${a.encargado} | Conformado por: ${a.cuadrantes}</small></div>`);
-                });
-                $('#areas-guardadas').show();
-                
-                actualizarContadorAreas();
-                
-                if(window.areasDetectadas.length === window.areasGuardadasList.length) {
-                    $('#finalizar-registro').show().text('Guardando imagen...').css('background', '#28a745');
-                    html2canvas(document.getElementById('maqueta-container'), { backgroundColor: '#f8f9fa', scale: 2 }).then(canvas => {
-                        $.post(`${API_URL}/edificio/guardar_maqueta`, { id_edificio: window.edificioActualId, imagen_base64: canvas.toDataURL('image/png') })
-                        .done(() => { $('#finalizar-registro').text('Finalizar Registro').css('background', '#1a472a'); });
+            }
+
+            // 2. Guardar todas las áreas almacenadas en memoria (si se registró alguna)
+            if (window.areasGuardadasList.length > 0) {
+                for (const area of window.areasGuardadasList) {
+                    area.formDataObj.set('id_edificio', window.edificioActualId);
+                    if(window.modoEdicion) area.formDataObj.set('modo_edicion', '1');
+
+                    await $.ajax({
+                        url: `${API_URL}/area/guardar_individual`,
+                        type: 'POST',
+                        data: area.formDataObj,
+                        processData: false, 
+                        contentType: false
                     });
                 }
             }
-        });
-    });
 
-    $('#cerrar-modal-areas, #cancelar-areas').on('click', function() { $('#modal-areas').hide(); });
-    $('#finalizar-registro').on('click', function() { if(confirm('¿Finalizar?')) location.reload(); });
+            // 3. Generar y guardar la imagen de la maqueta
+            const canvas = await html2canvas(document.getElementById('maqueta-container'), { backgroundColor: '#f8f9fa', scale: 2 });
+            await $.post(`${API_URL}/edificio/guardar_maqueta`, { 
+                id_edificio: window.edificioActualId, 
+                imagen_base64: canvas.toDataURL('image/png') 
+            });
+
+            alert('¡Configuración guardada exitosamente!');
+            location.reload(); 
+
+        } catch (error) {
+            console.error("Error al guardar:", error);
+            alert('Ocurrió un error al intentar guardar los datos. Revisa la consola.');
+            $(this).text('Guardar').css('background', '#28a745').prop('disabled', false);
+        }
+    });
 
     $(document).on('click', '.btn-borrar', function() {
         const id = $(this).data('id');
@@ -372,18 +431,18 @@ $(document).ready(function() {
         window.edificioActualNombre = $(this).data('nombre');
         window.edificioActualPiso = $(this).data('piso');
         window.modoEdicion = true;
+        window.configuracionPendiente = null; 
 
         $('#contenedor-formulario-edificio').hide();
         $('#maqueta-container, #identificar-areas-container').show();
-        $('#identificar-areas-btn').text('Reconfigurar Salones');
+        $('#identificar-areas-btn').text('Reconfigurar Salones').show();
+        $('#cancelar-identificacion-btn, #abrir-modal-areas-btn, #guardar-todo-btn').hide();
         resetearMaqueta();
     });
 
-    // Variables globales (al principio del archivo)
     let port;
     let writer;
 
-    // 1. Vincular el botón de conexión
     $('#btn-conectar-usb').on('click', async function() {
         try {
             port = await navigator.serial.requestPort();
