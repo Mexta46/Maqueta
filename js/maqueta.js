@@ -5,7 +5,7 @@ window.edificioActualPiso = null;
 window.modoEdicion = false;
 window.areasDetectadas = [];
 window.areasGuardadasList = [];
-window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 }, colores:{ p1: "", p2: "", p3: "", p4: "", p5: "", p6: "", p7: "" } };
+window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 }, colores:{ p1: "000000", p2: "000000", p3: "000000", p4: "000000", p5: "000000", p6: "000000", p7: "000000", p8: "000000", p9: "000000" } };
 
 $(document).ready(function() {
     
@@ -105,7 +105,12 @@ $(document).ready(function() {
     });
 
     function resetearMaqueta() {
-        window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
+        // Restauramos tanto servos como colores a su estado inicial
+        window.states = { 
+            servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 },
+            colores:{ p1: "000000", p2: "000000", p3: "000000", p4: "000000", p5: "000000", p6: "000000", p7: "000000", p8: "000000", p9: "000000" }
+        };
+        
         document.querySelectorAll('.wall').forEach(wall => { wall.style.transform = 'rotate(0deg)'; });
         
         if (window.edificioActualPiso === 'piso2') {
@@ -251,17 +256,20 @@ $(document).ready(function() {
 
         const numeroPiso = (window.edificioActualPiso === 'piso1') ? '1' : '2';
         const p = window.states.servos;
+        const c = window.states.colores;
         
         const comandosServos = [p['p1'], p['p2'], p['p3'], p['p4'], p['p5'], p['p6'], p['p7'], 0, 0, 0].join(',');
 
         const estadoLeds = new Array(9).fill('0');
         areas.forEach(area => {
             area.forEach(cuad => { 
-                if((cuad - 1) < 9) estadoLeds[cuad - 1] = '1'; 
+                if((cuad - 1) < 9) estadoLeds[cuad - 1] = '1';
             });
         });
 
-        const configuracion = numeroPiso + '%' + comandosServos + '%' + estadoLeds.join(',');
+        const configuracion = numeroPiso==2? 
+        (numeroPiso + '%' + comandosServos + '%' + [c['p1'], c['p2'], c['p3'], c['p4'], c['p5'], c['p6'], c['p7'], c['p8'], c['p9']].join(',')):
+        (numeroPiso + '%' + comandosServos + '%' + estadoLeds.join(','));
         
         $.post(`${API_URL}/edificio/actualizar_configuracion`, {
             id_edificio: window.edificioActualId,
