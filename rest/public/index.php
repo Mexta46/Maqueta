@@ -12,7 +12,7 @@ require '../src/config/db_conexion.php';
 
 $config = [
     'settings' => [
-        'displayErrorDetails' => true, // <--- ESTO ES LO CLAVE
+        'displayErrorDetails' => true,
     ],
 ];
 

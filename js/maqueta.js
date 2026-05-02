@@ -69,7 +69,8 @@ $(document).ready(function() {
                         <td>${detallesHtml}</td>
                         <td>
                             <div style="display:flex; flex-direction:column; gap:8px;">
-                                <button type="button" class="btn-editar" data-id="${e.id_edificio}" data-nombre="${e.edificio_nombre}" data-piso="${e.edificio_piso}" style="background:#007bff; padding:6px 12px; font-size:0.85em; color:white; border:none; border-radius:4px;">Editar</button>
+                                <button type="button" class="btn-cargar" data-id="${e.id_edificio}" data-config="${e.configuracion}" data-piso="${e.edificio_piso}">Cargar</button>
+                                <button type="button" class="btn-editar" data-id="${e.id_edificio}" data-nombre="${e.edificio_nombre}" data-piso="${e.edificio_piso}" data-config="${e.configuracion}" style="background:#007bff; padding:6px 12px; font-size:0.85em; color:white; border:none; border-radius:4px;">Editar</button>
                                 <button type="button" class="btn-borrar" data-id="${e.id_edificio}" style="background:#dc3545; padding:6px 12px; font-size:0.85em; color:white; border:none; border-radius:4px;">Borrar</button>
                             </div>
                         </td>
@@ -248,18 +249,15 @@ $(document).ready(function() {
         const areas = window.areasDetectadas;
         $('#num-areas').text(`Salones formados: ${areas.length}`);
 
-        // Bloqueamos la maqueta para que no se muevan más los muros
         $('#maqueta-grid, #maqueta-grid-p2').addClass('bloqueada');
         $('.wall').css('pointer-events', 'none');
         
         $(this).hide();
         $('#cancelar-identificacion-btn').show();
         
-        // Mostrar botones de acción, incluyendo el nuevo botón Guardar
         if(areas.length > 0) $('#abrir-modal-areas-btn').show();
         $('#guardar-todo-btn').show();
 
-        // Calculamos la configuración pero NO LA GUARDAMOS en la BD todavía
         const numeroPiso = (window.edificioActualPiso === 'piso1') ? '1' : '2';
         const p = window.states.servos;
         const c = window.states.colores;
@@ -273,33 +271,25 @@ $(document).ready(function() {
             });
         });
 
-        // La guardamos en la variable global para usarla al final
         window.configuracionPendiente = numeroPiso == 2 ? 
         (numeroPiso + '%' + comandosServos + '%' + [c['p1'], c['p2'], c['p3'], c['p4'], c['p5'], c['p6'], c['p7'], c['p8'], c['p9']].join(',')):
         (numeroPiso + '%' + comandosServos + '%' + estadoLeds.join(','));
     });
 
-    // Acción para cancelar y regresar al estado inicial
     $('#cancelar-identificacion-btn').on('click', function() { 
-        // 1. Ocultar modales
         $('#modal-areas').hide();
         
-        // 2. Desbloquear los muros
         $('#maqueta-grid, #maqueta-grid-p2').removeClass('bloqueada');
         $('.wall').css('pointer-events', 'auto');
         
-        // 3. Ocultar la maqueta
         $('#maqueta-container, #identificar-areas-container').hide();
         
-        // 4. Mostrar el formulario original
         $('#contenedor-formulario-edificio').show();
         
-        // 5. Resetear variables y vista
         resetearMaqueta();
         window.areasGuardadasList = [];
         window.configuracionPendiente = null;
         
-        // Restaurar botones a su estado inicial
         $('#identificar-areas-btn').text('Identificar Áreas').show();
         $('#cancelar-identificacion-btn, #abrir-modal-areas-btn, #guardar-todo-btn').hide();
         $('#num-areas').text('');
@@ -308,7 +298,6 @@ $(document).ready(function() {
     $('#cerrar-modal-areas, #cancelar-areas').on('click', function() { $('#modal-areas').hide(); });
 
     $('#abrir-modal-areas-btn').on('click', function() {
-        window.areasGuardadasList = [];
         $('#selector-area').empty().append('<option value="">Seleccione un salón...</option>');
         window.areasDetectadas.forEach((area, i) => {
             $('#selector-area').append(`<option value="${i}">Salón ${i+1} (Conforma: ${area.join(', ')})</option>`);
@@ -347,14 +336,13 @@ $(document).ready(function() {
         let formData = new FormData($('#form-area-individual')[0]);
         if(!formData.get('nombre_area') || !formData.get('encargado_area')) return alert("Complete los campos requeridos");
 
-        // GUARDAMOS EN MEMORIA (DOM), NO EN BASE DE DATOS TODAVÍA
         const nombreEncargado = $("#encargado-area option:selected").text();
         
         window.areasGuardadasList.push({
             nombre: formData.get('nombre_area'),
             encargado: nombreEncargado,
             cuadrantes: formData.get('cuadrantes_area'),
-            formDataObj: formData // Guardamos el objeto para enviarlo después
+            formDataObj: formData
         });
         
         $('#form-area-individual')[0].reset();
@@ -370,15 +358,12 @@ $(document).ready(function() {
         actualizarContadorAreas();
     });
 
-    // MASTER SAVE: Ejecutar todas las peticiones a la BD (Ahora activado desde el botón de la vista principal)
     $('#guardar-todo-btn').on('click', async function() { 
         if(!confirm('¿Estás seguro de guardar toda la configuración en la base de datos?')) return;
 
-        // Deshabilitar botón para evitar doble clic
         $(this).text('Guardando...').css('background', '#6c757d').prop('disabled', true);
 
         try {
-            // 1. Guardar la configuración de los servos y colores
             if (window.configuracionPendiente) {
                 await $.post(`${API_URL}/edificio/actualizar_configuracion`, {
                     id_edificio: window.edificioActualId,
@@ -386,11 +371,15 @@ $(document).ready(function() {
                 });
             }
 
-            // 2. Guardar todas las áreas almacenadas en memoria (si se registró alguna)
+            if (window.modoEdicion) {
+                await $.post(`${API_URL}/area/limpiar_edificio`, {
+                    id_edificio: window.edificioActualId
+                });
+            }
+
             if (window.areasGuardadasList.length > 0) {
                 for (const area of window.areasGuardadasList) {
                     area.formDataObj.set('id_edificio', window.edificioActualId);
-                    if(window.modoEdicion) area.formDataObj.set('modo_edicion', '1');
 
                     await $.ajax({
                         url: `${API_URL}/area/guardar_individual`,
@@ -402,7 +391,6 @@ $(document).ready(function() {
                 }
             }
 
-            // 3. Generar y guardar la imagen de la maqueta
             const canvas = await html2canvas(document.getElementById('maqueta-container'), { backgroundColor: '#f8f9fa', scale: 2 });
             await $.post(`${API_URL}/edificio/guardar_maqueta`, { 
                 id_edificio: window.edificioActualId, 
@@ -430,6 +418,8 @@ $(document).ready(function() {
         window.edificioActualId = $(this).data('id');
         window.edificioActualNombre = $(this).data('nombre');
         window.edificioActualPiso = $(this).data('piso');
+        const configGuardada = $(this).data('config');
+        
         window.modoEdicion = true;
         window.configuracionPendiente = null; 
 
@@ -437,7 +427,27 @@ $(document).ready(function() {
         $('#maqueta-container, #identificar-areas-container').show();
         $('#identificar-areas-btn').text('Reconfigurar Salones').show();
         $('#cancelar-identificacion-btn, #abrir-modal-areas-btn, #guardar-todo-btn').hide();
+        
         resetearMaqueta();
+        if (configGuardada) {
+            let partes = configGuardada.split('%');
+            if (partes.length >= 2) {
+                let servosConfig = partes[1].split(',');
+                
+                for(let i = 1; i <= 7; i++) {
+                    let idServo = 'p' + i;
+                    let estado = parseInt(servosConfig[i-1]);
+                    window.states.servos[idServo] = estado;
+                    
+                    if(estado === 1) {
+                        let $wall = $(`.wall[data-id="${idServo}"]`);
+                        let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
+                        $wall.css('transform', `rotate(${angulo}deg)`);
+                    }
+                }
+                actualizarColoresEnVivo();
+            }
+        }
     });
 
     let port;
@@ -454,4 +464,137 @@ $(document).ready(function() {
             alert("No se pudo conectar al puerto serial.");
         }
     });
+
+    let configuracionParaCargar = null;
+
+    $(document).on('click', '.btn-cargar', function() {
+        const piso = $(this).data('piso');
+        const configGuardada = $(this).data('config');
+        configuracionParaCargar = configGuardada; 
+
+        const contenedorMiniatura = $('#mini-maqueta-container');
+        contenedorMiniatura.empty(); // Limpiamos miniatura anterior
+
+        // Clonamos la maqueta correspondiente
+        let $maquetaClon = piso === 'piso2' ? $('#maqueta-grid-p2').clone() : $('#maqueta-grid').clone();
+        $maquetaClon.css('display', 'grid');
+
+        // SOLUCIÓN PAREDES: Cambiamos la clase '.wall' a '.wall-static' para bloquear el click
+        $maquetaClon.find('.wall').removeClass('wall').addClass('wall-static');
+
+        if (configGuardada) {
+            let partes = configGuardada.split('%');
+            if (partes.length >= 2) {
+                let servosConfig = partes[1].split(',').map(Number);
+                
+                // 1. Rotar los muros en la miniatura
+                for(let i = 1; i <= 7; i++) {
+                    let estado = servosConfig[i-1];
+                    if(estado === 1) {
+                        let $wall = $maquetaClon.find(`[data-id="p${i}"]`);
+                        let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
+                        $wall.css('transform', `rotate(${angulo}deg)`);
+                    }
+                }
+
+                // SOLUCIÓN COLORES: Reconstruir grupos y pintar la miniatura
+                let d1 = servosConfig[0] === 1, d2 = servosConfig[1] === 1, d3 = servosConfig[2] === 1;
+                let d4 = servosConfig[3] === 1, d5 = servosConfig[4] === 1, d6 = servosConfig[5] === 1, d7 = servosConfig[6] === 1;
+                let grupos = [];
+
+                if (piso === 'piso2') {
+                    let parent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+                    function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
+                    function union(i, j) { 
+                        let rootI = find(i), rootJ = find(j);
+                        if(rootI !== rootJ) parent[rootI] = rootJ;
+                    }
+                    if(d1) union(1, 2); if(d2) union(2, 3); if(d3) union(3, 4);
+                    if(d4) union(6, 7); if(d5) union(8, 9); if(d6) union(1, 5); if(d7) union(5, 6);
+
+                    let map = {};
+                    for(let i = 1; i <= 9; i++) {
+                        let root = find(i);
+                        if(!map[root]) map[root] = [];
+                        map[root].push(i);
+                    }
+                    grupos = Object.values(map);
+                } else {
+                    let g = [1];
+                    if(d1) g.push(2); else { grupos.push(g); g = [2]; }
+                    if(d2) g.push(3); else { grupos.push(g); g = [3]; }
+                    grupos.push(g);
+
+                    g = [5];
+                    if(d3) g.push(6); else { grupos.push(g); g = [6]; }
+                    if(d4) g.push(7); else { grupos.push(g); g = [7]; }
+                    if(d5) g.push(8); else { grupos.push(g); g = [8]; }
+                    grupos.push(g);
+                }
+
+                // Asegurarnos de que el fondo base sea gris antes de colorear
+                $maquetaClon.find('.room-btn:not(.pasillo-static)').css({'box-shadow': '', 'background-color': '#ccc'});
+
+                // Aplicar los colores correspondientes a las áreas unidas
+                grupos.forEach((grupo) => {
+                    let color = '#ccc';
+                    let minId = Math.min(...grupo);
+                    
+                    if (piso === 'piso2') {
+                        if (minId === 1) color = '#FFD54F'; else if (minId === 2) color = '#AED581';
+                        else if (minId === 3) color = '#64B5F6'; else if (minId === 4) color = '#FF8A65';
+                        else if (minId === 5) color = '#81C784'; else if (minId === 6) color = '#BA68C8';
+                        else if (minId === 7) color = '#FFB74D'; else if (minId === 8) color = '#4DD0E1';
+                        else if (minId === 9) color = '#F06292';
+                    } else {
+                        if (minId === 1) color = '#FFD54F'; else if (minId === 2) color = '#AED581';
+                        else if (minId === 3) color = '#64B5F6'; else if (minId === 5) color = '#81C784';
+                        else if (minId === 6) color = '#BA68C8'; else if (minId === 7) color = '#FFB74D';
+                        else if (minId === 8) color = '#4DD0E1';
+                    }
+
+                    grupo.forEach(id => {
+                        let btnSelector = piso === 'piso2' ? `#btn2-${id}` : `#btn-${id}`;
+                        let $btn = $maquetaClon.find(btnSelector);
+                        if ($btn.length) {
+                            $btn.css('background-color', color);
+                            if (grupo.length > 1) $btn.css('box-shadow', `0 0 15px ${color}`);
+                        }
+                    });
+                });
+            }
+        }
+
+        // Remover IDs al final para evitar conflictos con la maqueta original
+        $maquetaClon.removeAttr('id');
+        $maquetaClon.find('*').removeAttr('id'); 
+        
+        let $wrapper = $('<div class="mini-maqueta-wrapper"></div>').append($maquetaClon);
+        contenedorMiniatura.append($wrapper);
+
+        $('#modal-cargar').show();
+    });
+
+    $('#cerrar-modal-cargar, #cancelar-carga-btn').on('click', function() {
+        $('#modal-cargar').hide();
+    });
+
+    $('#confirmar-carga-btn').on('click', async function() {
+        if (!writer) {
+            alert("¡Error! La maqueta no está conectada. Por favor conecta el puerto USB primero.");
+            $('#modal-cargar').hide();
+            return;
+        }
+
+        try {
+            const data = new TextEncoder().encode(configuracionParaCargar + '\n');
+            await writer.write(data);
+            alert("Diseño cargado en la maqueta exitosamente.");
+            $('#modal-cargar').hide();
+        } catch (err) {
+            console.error("Error al enviar datos:", err);
+            alert("Ocurrió un error al intentar enviar el diseño a la maqueta.");
+        }
+    });
+
 });

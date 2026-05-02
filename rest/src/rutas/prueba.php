@@ -421,6 +421,20 @@ $app->post('/area/guardar_individual', function (Request $request, Response $res
     return $response->withJson(['success' => true, 'area_id' => $conexion->lastInsertId()]);
 });
 
+$app->post('/area/limpiar_edificio', function (Request $request, Response $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
+    
+    try {
+        $stmt = $conexion->prepare("DELETE FROM area WHERE id_edificio = ?");
+        $stmt->execute([$id_edificio]);
+        
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
 $app->post('/edificio/guardar_maqueta', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
