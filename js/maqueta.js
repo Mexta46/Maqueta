@@ -473,13 +473,10 @@ $(document).ready(function() {
         configuracionParaCargar = configGuardada; 
 
         const contenedorMiniatura = $('#mini-maqueta-container');
-        contenedorMiniatura.empty(); // Limpiamos miniatura anterior
-
-        // Clonamos la maqueta correspondiente
+        contenedorMiniatura.empty();
         let $maquetaClon = piso === 'piso2' ? $('#maqueta-grid-p2').clone() : $('#maqueta-grid').clone();
         $maquetaClon.css('display', 'grid');
 
-        // SOLUCIÓN PAREDES: Cambiamos la clase '.wall' a '.wall-static' para bloquear el click
         $maquetaClon.find('.wall').removeClass('wall').addClass('wall-static');
 
         if (configGuardada) {
@@ -487,7 +484,6 @@ $(document).ready(function() {
             if (partes.length >= 2) {
                 let servosConfig = partes[1].split(',').map(Number);
                 
-                // 1. Rotar los muros en la miniatura
                 for(let i = 1; i <= 7; i++) {
                     let estado = servosConfig[i-1];
                     if(estado === 1) {
@@ -497,7 +493,6 @@ $(document).ready(function() {
                     }
                 }
 
-                // SOLUCIÓN COLORES: Reconstruir grupos y pintar la miniatura
                 let d1 = servosConfig[0] === 1, d2 = servosConfig[1] === 1, d3 = servosConfig[2] === 1;
                 let d4 = servosConfig[3] === 1, d5 = servosConfig[4] === 1, d6 = servosConfig[5] === 1, d7 = servosConfig[6] === 1;
                 let grupos = [];
@@ -532,10 +527,8 @@ $(document).ready(function() {
                     grupos.push(g);
                 }
 
-                // Asegurarnos de que el fondo base sea gris antes de colorear
                 $maquetaClon.find('.room-btn:not(.pasillo-static)').css({'box-shadow': '', 'background-color': '#ccc'});
 
-                // Aplicar los colores correspondientes a las áreas unidas
                 grupos.forEach((grupo) => {
                     let color = '#ccc';
                     let minId = Math.min(...grupo);
@@ -565,7 +558,6 @@ $(document).ready(function() {
             }
         }
 
-        // Remover IDs al final para evitar conflictos con la maqueta original
         $maquetaClon.removeAttr('id');
         $maquetaClon.find('*').removeAttr('id'); 
         
@@ -579,6 +571,7 @@ $(document).ready(function() {
         $('#modal-cargar').hide();
     });
 
+    // Evento para Confirmar la Carga y Enviar por Serial en formato JSON
     $('#confirmar-carga-btn').on('click', async function() {
         if (!writer) {
             alert("¡Error! La maqueta no está conectada. Por favor conecta el puerto USB primero.");
@@ -587,13 +580,68 @@ $(document).ready(function() {
         }
 
         try {
-            const data = new TextEncoder().encode(configuracionParaCargar + '\n');
-            await writer.write(data);
-            alert("Diseño cargado en la maqueta exitosamente.");
+            if (configuracionParaCargar) {
+                // Separamos la configuración que viene de la BD (ej. "2%1,0...%FFD54F,AED581...")
+                let partes = configuracionParaCargar.split('%');
+                
+                if (partes.length >= 3) {
+                    let edificioNum = parseInt(partes[0]);
+                    
+                    // 1. SERVOS: Convertimos la cadena de la BD a un array de enteros (1 y 0)
+                    let servosArray = partes[1].split(',').map(Number);
+                    
+                    let ledsData;
+
+                    // 2. LEDS: Dependiendo del piso, armamos la estructura
+                    if (edificioNum === 1) {
+                        // Edificio 1: lista simple de 1 y 0
+                        ledsData = partes[2].split(',').map(Number);
+                        
+                    } else if (edificioNum === 2) {
+                        // Edificio 2: Convertir Hex a Matriz RGB de 3x7
+                        let coloresHex = partes[2].split(',');
+                        let matrizRGB = [];
+                        
+                        // Iteramos exactamente 7 veces para armar la matriz 3x7 para los NeoPixel
+                        for (let i = 0; i < 7; i++) {
+                            let hex = coloresHex[i] || "000000"; // Por si algún color viene vacío, ponemos negro
+                            hex = hex.replace('#', ''); // Limpiamos el # por si acaso
+                            
+                            // Extraemos los canales R, G y B
+                            let r = parseInt(hex.substring(0, 2), 16) || 0;
+                            let g = parseInt(hex.substring(2, 4), 16) || 0;
+                            let b = parseInt(hex.substring(4, 6), 16) || 0;
+                            
+                            // Guardamos como un array de 3 elementos (byte)
+                            matrizRGB.push([r, g, b]);
+                        }
+                        ledsData = matrizRGB;
+                    }
+
+                    // 3. ARMADO DEL PAYLOAD JSON
+                    let payloadJSON = {
+                        edificio: edificioNum,
+                        servos: servosArray,
+                        leds: ledsData
+                    };
+
+                    // Convertimos el objeto a un string JSON y agregamos un salto de línea al final
+                    // (El ESP32 suele usar el salto de línea '\n' para saber cuándo terminó de recibir el mensaje)
+                    const jsonString = JSON.stringify(payloadJSON) + '\n';
+                    
+                    // Enviamos los datos
+                    const data = new TextEncoder().encode(jsonString);
+                    await writer.write(data);
+                    
+                    alert("Diseño enviado a la maqueta exitosamente.");
+                } else {
+                    alert("Error: La configuración guardada no tiene el formato esperado.");
+                }
+            }
             $('#modal-cargar').hide();
         } catch (err) {
             console.error("Error al enviar datos:", err);
-            alert("Ocurrió un error al intentar enviar el diseño a la maqueta.");
+            alert("Ocurrió un error al intentar enviar el diseño por USB.");
         }
     });
 
