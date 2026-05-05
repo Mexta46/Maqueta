@@ -135,30 +135,29 @@ $(document).ready(function() {
 
     function actualizarColoresEnVivo() {
         const p = window.states.servos;
-        let d1 = p['p1'] === 1, d2 = p['p2'] === 1;
-        let d3 = p['p3'] === 1, d4 = p['p4'] === 1, d5 = p['p5'] === 1;
-        let d6 = p['p6'] === 1, d7 = p['p7'] === 1;
+        let d1 = p['p1'] === 1, d2 = p['p2'] === 1, d3 = p['p3'] === 1;
+        let d4 = p['p4'] === 1, d5 = p['p5'] === 1, d6 = p['p6'] === 1;
 
         let grupos = [];
         
         if (window.edificioActualPiso === 'piso2') {
-            let parent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+            let parent = [0, 1, 2, 3, 4, 5, 6, 7];
             function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
             function union(i, j) { 
                 let rootI = find(i), rootJ = find(j);
                 if(rootI !== rootJ) parent[rootI] = rootJ;
             }
 
-            if(d1) union(1, 2);
-            if(d2) union(2, 3);
-            if(d3) union(3, 4);
-            if(d4) union(6, 7);
-            if(d5) union(8, 9);
-            if(d6) union(1, 5);
-            if(d7) union(5, 6);
+            // NUEVA LÓGICA DE UNIONES (PISO 2)
+            if(d1) union(1, 2); // Une LC2 y LC3
+            if(d2) union(2, 3); // Une LC3 y LC4
+            if(d3) union(3, 4); // Une LC4 y Godes
+            if(d4) union(1, 5); // Une LC2 y C (Muro lateral alto)
+            if(d5) union(5, 6); // Une C y LC1 (Muro lateral bajo)
+            if(d6) union(6, 7); // Une LC1 y Side (Muro inferior)
 
             let map = {};
-            for(let i = 1; i <= 9; i++) {
+            for(let i = 1; i <= 7; i++) {
                 let root = find(i);
                 if(!map[root]) map[root] = [];
                 map[root].push(i);
@@ -166,6 +165,7 @@ $(document).ready(function() {
             grupos = Object.values(map);
 
         } else {
+            // LÓGICA PISO 1 (Se mantiene igual, usa hasta p5)
             let g = [1];
             if(d1) g.push(2); else { grupos.push(g); g = [2]; }
             if(d2) g.push(3); else { grupos.push(g); g = [3]; }
@@ -187,23 +187,21 @@ $(document).ready(function() {
             let minId = Math.min(...grupo);
             
             if (window.edificioActualPiso === 'piso2') {
-                if (minId === 1) color = '#FFD54F'; 
-                else if (minId === 2) color = '#AED581';
-                else if (minId === 3) color = '#64B5F6';
-                else if (minId === 4) color = '#FF8A65';
-                else if (minId === 5) color = '#81C784';
-                else if (minId === 6) color = '#BA68C8';
-                else if (minId === 7) color = '#FFB74D';
-                else if (minId === 8) color = '#4DD0E1';
-                else if (minId === 9) color = '#F06292';
+                if (minId === 1) color = '#FF3B30'; // Rojo fuerte
+                else if (minId === 2) color = '#34C759'; // Verde fuerte
+                else if (minId === 3) color = '#007AFF'; // Azul fuerte
+                else if (minId === 4) color = '#FF9500'; // Naranja fuerte
+                else if (minId === 5) color = '#AF52DE'; // Morado fuerte
+                else if (minId === 6) color = '#00C7BE'; // Cyan fuerte
+                else if (minId === 7) color = '#FFCC00'; // Amarillo fuerte
             } else {
-                if (minId === 1) color = '#FFD54F';
-                else if (minId === 2) color = '#AED581';
-                else if (minId === 3) color = '#64B5F6';
-                else if (minId === 5) color = '#81C784';
-                else if (minId === 6) color = '#BA68C8';
-                else if (minId === 7) color = '#FFB74D';
-                else if (minId === 8) color = '#4DD0E1';
+                if (minId === 1) color = '#FF3B30'; // Rojo fuerte
+                else if (minId === 2) color = '#34C759'; // Verde fuerte
+                else if (minId === 3) color = '#007AFF'; // Azul fuerte
+                else if (minId === 5) color = '#AF52DE'; // Morado fuerte
+                else if (minId === 6) color = '#00C7BE'; // Cyan fuerte
+                else if (minId === 7) color = '#FFCC00'; // Amarillo fuerte
+                else if (minId === 8) color = '#FF2D55'; // Rosa fuerte
             }
 
             grupo.forEach(id => {
@@ -262,7 +260,8 @@ $(document).ready(function() {
         const p = window.states.servos;
         const c = window.states.colores;
         
-        const comandosServos = [p['p1'], p['p2'], p['p3'], p['p4'], p['p5'], p['p6'], p['p7'], 0, 0, 0].join(',');
+        // Ahora sí, p1 hasta p6 se usan limpiamente
+        const comandosServos = [p['p1']||0, p['p2']||0, p['p3']||0, p['p4']||0, p['p5']||0, p['p6']||0, p['p7']||0, 0, 0, 0].join(',');
 
         const estadoLeds = new Array(9).fill('0');
         areas.forEach(area => {
@@ -272,24 +271,19 @@ $(document).ready(function() {
         });
 
         window.configuracionPendiente = numeroPiso == 2 ? 
-        (numeroPiso + '%' + comandosServos + '%' + [c['p1'], c['p2'], c['p3'], c['p4'], c['p5'], c['p6'], c['p7'], c['p8'], c['p9']].join(',')):
+        (numeroPiso + '%' + comandosServos + '%' + [c['p1'], c['p2'], c['p3'], c['p4'], c['p5'], c['p6'], c['p7'], "000000", "000000"].join(',')):
         (numeroPiso + '%' + comandosServos + '%' + estadoLeds.join(','));
     });
 
     $('#cancelar-identificacion-btn').on('click', function() { 
         $('#modal-areas').hide();
-        
         $('#maqueta-grid, #maqueta-grid-p2').removeClass('bloqueada');
         $('.wall').css('pointer-events', 'auto');
-        
         $('#maqueta-container, #identificar-areas-container').hide();
-        
         $('#contenedor-formulario-edificio').show();
-        
         resetearMaqueta();
         window.areasGuardadasList = [];
         window.configuracionPendiente = null;
-        
         $('#identificar-areas-btn').text('Identificar Áreas').show();
         $('#cancelar-identificacion-btn, #abrir-modal-areas-btn, #guardar-todo-btn').hide();
         $('#num-areas').text('');
@@ -337,12 +331,11 @@ $(document).ready(function() {
         if(!formData.get('nombre_area') || !formData.get('encargado_area')) return alert("Complete los campos requeridos");
 
         const nombreEncargado = $("#encargado-area option:selected").text();
-        
         window.areasGuardadasList.push({
             nombre: formData.get('nombre_area'),
             encargado: nombreEncargado,
             cuadrantes: formData.get('cuadrantes_area'),
-            formDataObj: formData
+            formDataObj: formData 
         });
         
         $('#form-area-individual')[0].reset();
@@ -380,7 +373,6 @@ $(document).ready(function() {
             if (window.areasGuardadasList.length > 0) {
                 for (const area of window.areasGuardadasList) {
                     area.formDataObj.set('id_edificio', window.edificioActualId);
-
                     await $.ajax({
                         url: `${API_URL}/area/guardar_individual`,
                         type: 'POST',
@@ -418,7 +410,7 @@ $(document).ready(function() {
         window.edificioActualId = $(this).data('id');
         window.edificioActualNombre = $(this).data('nombre');
         window.edificioActualPiso = $(this).data('piso');
-        const configGuardada = $(this).data('config');
+        const configGuardada = $(this).data('config'); 
         
         window.modoEdicion = true;
         window.configuracionPendiente = null; 
@@ -429,6 +421,7 @@ $(document).ready(function() {
         $('#cancelar-identificacion-btn, #abrir-modal-areas-btn, #guardar-todo-btn').hide();
         
         resetearMaqueta();
+
         if (configGuardada) {
             let partes = configGuardada.split('%');
             if (partes.length >= 2) {
@@ -441,11 +434,13 @@ $(document).ready(function() {
                     
                     if(estado === 1) {
                         let $wall = $(`.wall[data-id="${idServo}"]`);
-                        let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
-                        $wall.css('transform', `rotate(${angulo}deg)`);
+                        if($wall.length) {
+                            let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
+                            $wall.css('transform', `rotate(${angulo}deg)`);
+                        }
                     }
                 }
-                actualizarColoresEnVivo();
+                actualizarColoresEnVivo(); 
             }
         }
     });
@@ -454,17 +449,19 @@ $(document).ready(function() {
     let writer;
     let configuracionParaCargar = null;
 
+    // PREVISUALIZACIÓN DE MINIATURA
     $(document).on('click', '.btn-cargar', function() {
         const piso = $(this).data('piso');
         const configGuardada = $(this).data('config');
         configuracionParaCargar = configGuardada; 
 
         const contenedorMiniatura = $('#mini-maqueta-container');
-        contenedorMiniatura.empty();
+        contenedorMiniatura.empty(); 
+
         let $maquetaClon = piso === 'piso2' ? $('#maqueta-grid-p2').clone() : $('#maqueta-grid').clone();
         $maquetaClon.css('display', 'grid');
 
-        $maquetaClon.find('.wall').removeClass('wall').addClass('wall-static');
+        $maquetaClon.find('.wall').css({'pointer-events': 'none', 'transform': 'rotate(0deg)'});
 
         if (configGuardada) {
             let partes = configGuardada.split('%');
@@ -475,33 +472,37 @@ $(document).ready(function() {
                     let estado = servosConfig[i-1];
                     if(estado === 1) {
                         let $wall = $maquetaClon.find(`[data-id="p${i}"]`);
-                        let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
-                        $wall.css('transform', `rotate(${angulo}deg)`);
+                        if($wall.length) {
+                            let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
+                            $wall.css('transform', `rotate(${angulo}deg)`);
+                        }
                     }
                 }
 
                 let d1 = servosConfig[0] === 1, d2 = servosConfig[1] === 1, d3 = servosConfig[2] === 1;
-                let d4 = servosConfig[3] === 1, d5 = servosConfig[4] === 1, d6 = servosConfig[5] === 1, d7 = servosConfig[6] === 1;
+                let d4 = servosConfig[3] === 1, d5 = servosConfig[4] === 1, d6 = servosConfig[5] === 1;
                 let grupos = [];
 
                 if (piso === 'piso2') {
-                    let parent = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+                    let parent = [0, 1, 2, 3, 4, 5, 6, 7]; 
                     function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
                     function union(i, j) { 
                         let rootI = find(i), rootJ = find(j);
                         if(rootI !== rootJ) parent[rootI] = rootJ;
                     }
+                    
                     if(d1) union(1, 2); if(d2) union(2, 3); if(d3) union(3, 4);
-                    if(d4) union(6, 7); if(d5) union(8, 9); if(d6) union(1, 5); if(d7) union(5, 6);
+                    if(d4) union(1, 5); if(d5) union(5, 6); if(d6) union(6, 7);
 
                     let map = {};
-                    for(let i = 1; i <= 9; i++) {
+                    for(let i = 1; i <= 7; i++) {
                         let root = find(i);
                         if(!map[root]) map[root] = [];
                         map[root].push(i);
                     }
                     grupos = Object.values(map);
                 } else {
+                    let d5Piso1 = servosConfig[4] === 1; // En piso 1, d5 es la puerta 5 original
                     let g = [1];
                     if(d1) g.push(2); else { grupos.push(g); g = [2]; }
                     if(d2) g.push(3); else { grupos.push(g); g = [3]; }
@@ -510,7 +511,7 @@ $(document).ready(function() {
                     g = [5];
                     if(d3) g.push(6); else { grupos.push(g); g = [6]; }
                     if(d4) g.push(7); else { grupos.push(g); g = [7]; }
-                    if(d5) g.push(8); else { grupos.push(g); g = [8]; }
+                    if(d5Piso1) g.push(8); else { grupos.push(g); g = [8]; } 
                     grupos.push(g);
                 }
 
@@ -521,16 +522,15 @@ $(document).ready(function() {
                     let minId = Math.min(...grupo);
                     
                     if (piso === 'piso2') {
-                        if (minId === 1) color = '#FFD54F'; else if (minId === 2) color = '#AED581';
-                        else if (minId === 3) color = '#64B5F6'; else if (minId === 4) color = '#FF8A65';
-                        else if (minId === 5) color = '#81C784'; else if (minId === 6) color = '#BA68C8';
-                        else if (minId === 7) color = '#FFB74D'; else if (minId === 8) color = '#4DD0E1';
-                        else if (minId === 9) color = '#F06292';
+                        if (minId === 1) color = '#FF3B30'; else if (minId === 2) color = '#34C759';
+                        else if (minId === 3) color = '#007AFF'; else if (minId === 4) color = '#FF9500';
+                        else if (minId === 5) color = '#AF52DE'; else if (minId === 6) color = '#00C7BE';
+                        else if (minId === 7) color = '#FFCC00'; 
                     } else {
-                        if (minId === 1) color = '#FFD54F'; else if (minId === 2) color = '#AED581';
-                        else if (minId === 3) color = '#64B5F6'; else if (minId === 5) color = '#81C784';
-                        else if (minId === 6) color = '#BA68C8'; else if (minId === 7) color = '#FFB74D';
-                        else if (minId === 8) color = '#4DD0E1';
+                        if (minId === 1) color = '#FF3B30'; else if (minId === 2) color = '#34C759';
+                        else if (minId === 3) color = '#007AFF'; else if (minId === 5) color = '#AF52DE';
+                        else if (minId === 6) color = '#00C7BE'; else if (minId === 7) color = '#FFCC00';
+                        else if (minId === 8) color = '#FF2D55';
                     }
 
                     grupo.forEach(id => {
@@ -559,16 +559,16 @@ $(document).ready(function() {
     });
 
     $('#confirmar-carga-btn').on('click', async function() {
-        
         if (!writer) {
             try {
                 port = await navigator.serial.requestPort();
                 await port.open({ baudRate: 115200 });
                 writer = port.writable.getWriter();
+                $('#btn-conectar-usb').text("✅ Maqueta Conectada").css("background", "#28a745");
             } catch (err) {
                 console.error("Error al conectar:", err);
                 alert("Operación cancelada: No se seleccionó o no se pudo conectar al puerto serial.");
-                return;
+                return; 
             }
         }
 
@@ -592,11 +592,9 @@ $(document).ready(function() {
                         for (let i = 0; i < 7; i++) {
                             let hex = coloresHex[i] || "000000"; 
                             hex = hex.replace('#', ''); 
-                            
                             let r = parseInt(hex.substring(0, 2), 16) || 0;
                             let g = parseInt(hex.substring(2, 4), 16) || 0;
                             let b = parseInt(hex.substring(4, 6), 16) || 0;
-                            
                             matrizRGB.push([r, g, b]);
                         }
                         ledsData = matrizRGB;
@@ -607,14 +605,12 @@ $(document).ready(function() {
                         servos: servosArray,
                         leds: ledsData
                     };
-                    alert(JSON.stringify(payloadJSON));
+
                     const jsonString = JSON.stringify(payloadJSON) + '\n';
                     const data = new TextEncoder().encode(jsonString);
                     await writer.write(data);
                     
                     alert("Diseño enviado a la maqueta exitosamente.");
-                } else {
-                    alert("Error: La configuración guardada no tiene el formato esperado.");
                 }
             }
             
@@ -623,7 +619,7 @@ $(document).ready(function() {
             
         } catch (err) {
             console.error("Error al enviar datos:", err);
-            alert("Ocurrió un error al intentar enviar el diseño por USB. Verifica que la maqueta siga conectada.");
+            alert("Ocurrió un error al enviar. Verifica la conexión.");
             $(this).text('Sí, Cargar').prop('disabled', false);
         }
     });

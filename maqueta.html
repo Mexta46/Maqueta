@@ -12,21 +12,6 @@
 </head>
 <body>
     <div class="container">
-        <div id="modal-cargar" class="modal-edificio" style="display:none;">
-            <div class="modal-content-edificio" style="max-width: 500px;">
-                <span class="close-modal-edificio" id="cerrar-modal-cargar">&times;</span>
-                <h2 style="color: #1a472a;">Confirmar Carga</h2>
-                <p style="margin-top: 10px; color: #495057;">¿Estás seguro de que deseas cargar la siguiente configuración en la maqueta?</p>
-                
-                <div id="mini-maqueta-container"></div>
-                
-                <div style="text-align:right; margin-top:20px;">
-                    <button type="button" id="confirmar-carga-btn" style="background:#28a745;">Sí, Cargar</button>
-                    <button type="button" id="cancelar-carga-btn" style="background:#dc3545; margin-left: 10px;">Cancelar</button>
-                </div>
-            </div>
-        </div>
-
         <a href="inicio.html" class="btn-volver">&larr; Volver al Inicio</a>
         <h1>Gestión de Áreas</h1>
         
@@ -76,6 +61,7 @@
                 <div class="room-btn area-span-3" id="btn-8">C</div>
             </div>
 
+            <!-- MAQUETA PISO 2 -->
             <div class="grid-container grid-piso2" id="maqueta-grid-p2" style="display:none;">
                 <div class="pared-estatica linea-superior-p2"></div>
                 <div class="pared-estatica linea-inferior-p2-left"></div>
@@ -85,15 +71,19 @@
                 <div class="pared-divisoria-p2 pared-divisoria-2"></div>
                 <div class="pared-divisoria-p2 pared-divisoria-3"></div>
 
+                <!-- Muros Superiores: 1, 2, 3 -->
                 <div class="wall bisagra-arriba puerta2-1 p2-wall-top" data-id="p1"><span class="wall-number">1</span></div>
                 <div class="wall bisagra-arriba puerta2-2 p2-wall-top" data-id="p2"><span class="wall-number">2</span></div>
                 <div class="wall bisagra-arriba puerta2-3 p2-wall-top" data-id="p3"><span class="wall-number">3</span></div>
-                <div class="wall bisagra-abajo puerta2-4 p2-wall-bottom" data-id="p4"><span class="wall-number">4</span></div>
-                <div class="wall bisagra-abajo puerta2-5 p2-wall-bottom" data-id="p5"><span class="wall-number">5</span></div>
+                
+                <!-- Muros Laterales Izquierdos: 4 (arriba), 5 (abajo) -->
+                <div class="wall wall-horizontal puerta2-6" data-id="p4"><span class="wall-number-h">4</span></div>
+                <div class="wall wall-horizontal puerta2-7" data-id="p5"><span class="wall-number-h">5</span></div>
 
-                <div class="wall wall-horizontal puerta2-6" data-id="p6"><span class="wall-number-h">6</span></div>
-                <div class="wall wall-horizontal puerta2-7" data-id="p7"><span class="wall-number-h">7</span></div>
+                <!-- Muro Inferior: 6 -->
+                <div class="wall bisagra-abajo puerta2-4 p2-wall-bottom" data-id="p6"><span class="wall-number">6</span></div>
 
+                <!-- Botones de Cuartos -->
                 <div class="room-btn p2-span-6" id="btn2-1">LC2</div>
                 <div class="room-btn p2-span-6" id="btn2-2">LC3</div>
                 <div class="room-btn p2-span-6" id="btn2-3">LC4</div>
@@ -104,8 +94,11 @@
 
                 <div class="room-btn p2-span-6" id="btn2-6">LC1</div>
                 <div class="room-btn p2-span-6" id="btn2-7">Side</div>
-                <div class="room-btn p2-span-6" style="opacity: 0; pointer-events: none;"></div> <div class="room-btn p2-span-3" id="btn2-8">K</div>
-                <div class="room-btn p2-span-3" id="btn2-9">Baño</div>
+                <div class="room-btn p2-span-6" style="opacity: 0; pointer-events: none;"></div> 
+                
+                <!-- K y Baño desactivados visualmente -->
+                <div class="room-btn p2-span-3 pasillo-static" style="background-color: #ccc !important; color: #666 !important;" id="btn2-8">K</div>
+                <div class="room-btn p2-span-3 pasillo-static" style="background-color: #ccc !important; color: #666 !important;" id="btn2-9">Baño</div>
             </div>
         </div>
 
@@ -176,6 +169,22 @@
                 </tbody>
             </table>
         </div>
+
+        <div id="modal-cargar" class="modal-edificio" style="display:none;">
+            <div class="modal-content-edificio" style="max-width: 500px;">
+                <span class="close-modal-edificio" id="cerrar-modal-cargar">&times;</span>
+                <h2 style="color: #1a472a;">Confirmar Carga</h2>
+                <p style="margin-top: 10px; color: #495057;">¿Estás seguro de que deseas cargar la siguiente configuración en la maqueta?</p>
+                
+                <div id="mini-maqueta-container"></div>
+                
+                <div style="text-align:right; margin-top:20px;">
+                    <button type="button" id="confirmar-carga-btn" style="background:#28a745;">Sí, Cargar</button>
+                    <button type="button" id="cancelar-carga-btn" style="background:#dc3545; margin-left: 10px;">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <script src="js/jquery.js"></script>
