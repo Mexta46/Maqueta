@@ -170,6 +170,21 @@
             </div>
         </div>
 
+        <div id="modal-editor-piso" style="display:none; position: fixed; z-index: 1200; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); overflow-y: auto;">
+    <div style="background-color: #fff; margin: 2% auto; padding: 25px; border-radius: 12px; width: 95%; max-width: 1000px; position: relative;">
+        <span id="cerrar-editor-piso" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer;">&times;</span>
+        <h2 id="titulo-editor-piso" style="color: #1a472a; margin-bottom: 20px;">Configurando Planta</h2>
+        
+        <div id="contenedor-maqueta-grande" style="min-height: 500px; display: flex; justify-content: center; align-items: center; background: #f1f1f1; border-radius: 8px;">
+            </div>
+
+        <div style="text-align:center; margin-top:30px; display: flex; justify-content: center; gap: 20px;">
+            <button id="btn-guardar-cambios-piso" style="background:#28a745; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Guardar y Confirmar</button>
+            <button onclick="$('#modal-editor-piso').hide()" style="background:#6c757d; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Cancelar</button>
+        </div>
+    </div>
+</div>
+
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/maqueta.js"></script>

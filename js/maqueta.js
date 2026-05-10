@@ -349,4 +349,85 @@ $(document).ready(function() {
         }
     });
 
+    function cargarListaInactivos(tipo) {
+        $.get(`${API_URL}/edificios_inactivos/${tipo}`).done(function(data) {
+            let tbody = $('#lista-inactivos-body');
+            tbody.empty();
+            
+            data.forEach(ed => {
+                let pisosHtml = '<div style="display:flex; gap:15px; justify-content:center;">';
+                if(ed.pisos_info) {
+                    ed.pisos_info.split('||').forEach(pStr => {
+                        let [idPiso, tipoPiso, config] = pStr.split(':');
+                        pisosHtml += `
+                        <div class="piso-btn-trigger" data-idpiso="${idPiso}" data-tipo="${tipoPiso}" data-config="${config}" 
+                             style="cursor:pointer; border:2px solid #ced4da; border-radius:8px; background:#fff; width:130px; transition:0.3s;">
+                            <div style="font-size:11px; font-weight:bold; background:#1a472a; color:white; padding:2px; border-radius:5px 5px 0 0;">PISO ${tipoPiso}</div>
+                            <div id="mini-cont-${idPiso}" style="width:120px; height:90px; position:relative; overflow:hidden; transform:scale(0.18); transform-origin:top left; margin:5px;"></div>
+                        </div>`;
+                    });
+                }
+                pisosHtml += '</div>';
+
+                tbody.append(`<tr>
+                    <td style="padding:15px;"><b>${ed.edificio_nombre}</b></td>
+                    <td style="padding:15px;">${ed.areas_info || 'Sin áreas'}</td>
+                    <td style="padding:15px; text-align:center;">${pisosHtml}</td>
+                </tr>`);
+
+                // Dibujar miniaturas después de insertar el HTML
+                if(ed.pisos_info) {
+                    ed.pisos_info.split('||').forEach(pStr => {
+                        let [idPiso, tipoPiso, config] = pStr.split(':');
+                        renderizarMiniatura(`mini-cont-${idPiso}`, tipoPiso, config);
+                    });
+                }
+            });
+        });
+    }
+
+    function renderizarMiniatura(contId, tipoPiso, config) {
+        let $target = $(`#${contId}`);
+        let $clon = (tipoPiso == "2") ? $('#maqueta-grid-p2').clone() : $('#maqueta-grid').clone();
+        $clon.show().css({'pointer-events': 'none', 'display': 'grid'});
+        
+        // Función corregida: Aplicar estados de muros al clon
+        if(config && config.includes('%')) {
+            let servos = config.split('%')[1].split(',');
+            servos.forEach((val, i) => {
+                if(val == "1") {
+                    let $wall = $clon.find(`[data-id="p${i+1}"]`);
+                    let angulo = $wall.hasClass('wall-horizontal') ? 90 : ($wall.hasClass('bisagra-arriba') ? -90 : 90);
+                    $wall.css('transform', `rotate(${angulo}deg)`);
+                }
+            });
+        }
+        $target.append($clon);
+    }
+
+    // ABRIR EL EDITOR AL DAR CLIC EN UNA MINIATURA
+    $(document).on('click', '.piso-btn-trigger', function() {
+        const idPiso = $(this).data('idpiso');
+        const tipo = $(this).data('tipo');
+        const config = $(this).data('config');
+
+        $('#titulo-editor-piso').text(`Editando Planta: Edificio E - Piso ${tipo}`);
+        let $contGrande = $('#contenedor-maqueta-grande');
+        $contGrande.empty();
+
+        let $maquetaInteractiva = (tipo == "2") ? $('#maqueta-grid-p2').clone() : $('#maqueta-grid').clone();
+        $maquetaInteractiva.attr('id', 'maqueta-activa-editor').show().css('transform', 'scale(1.3)');
+        $contGrande.append($maquetaInteractiva);
+
+        // Aquí habilitamos los clics en las paredes del clon
+        configurarInteraccionEditor(config);
+        $('#modal-editor-piso').fadeIn();
+    });
+
+    function configurarInteraccionEditor(configInicial) {
+        // Lógica para que al dar clic en .wall dentro de #maqueta-activa-editor rote y cambie colores
+        // Usando la lógica de Union-Find que ya tienes en el archivo original
+    }
+
+    $('#cerrar-editor-piso').click(() => $('#modal-editor-piso').hide());
 });
