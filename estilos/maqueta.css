@@ -1,31 +1,100 @@
+/* maqueta.css - RESTAURADO A ESTÉTICA ANTERIOR */
 
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
 body { background: #f5f5f5; padding: 20px; }
-.container { max-width: 1200px; margin: 0 auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-h1 { color: #1a472a; margin-bottom: 20px; }
-.btn-volver { display:inline-block; margin-bottom:20px; background:#1a472a; color:white; border:none; padding:10px 20px; border-radius:4px; text-decoration:none; }
-.form-section { margin-bottom: 30px; }
-.form-group { margin-bottom: 15px; }
-label { display: block; margin-bottom: 5px; color: #495057; }
-input, select { width: 100%; padding: 8px; border: 1px solid #ced4da; border-radius: 4px; margin-bottom: 10px; }
-button { background: #1a472a; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; }
-button:hover { background: #2d5a27; }
 
-table { width: 100%; border-collapse: collapse; margin-top: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); border-radius: 8px; overflow: hidden; }
-th, td { padding: 12px; text-align: left; border-bottom: 1px solid #dee2e6; }
-th { background: #1a472a; color: white; font-weight: bold; text-transform: uppercase; font-size: 0.9em; letter-spacing: 0.5px; }
-tr:hover { background-color: #f8f9fa; }
-.areas-info { font-family: 'Courier New', monospace; font-size: 0.85em; }
-.areas-info div { border-left: 3px solid #1a472a; padding-left: 8px; }
-.areas-info div:first-child { font-weight: bold; color: #1a472a; }
+/* Contenedor principal restaurado */
+.container.main-content-ytesa { 
+    max-width: 1200px; 
+    margin: 0 auto; 
+    background: white; 
+    padding: 20px; 
+    border-radius: 10px; 
+    box-shadow: 0 0 10px rgba(0,0,0,0.1); 
+}
 
-.modal-edificio { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.4); }
-.modal-content-edificio { background-color: #fff; margin: 8% auto; padding: 30px 20px 20px 20px; border: 1px solid #888; width: 100%; max-width: 600px; border-radius: 10px; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.2); }
-.close-modal-edificio { color: #aaa; position: absolute; right: 20px; top: 10px; font-size: 28px; font-weight: bold; cursor: pointer; }
-.area-form-block { border:1px solid #e0e0e0; border-radius:8px; padding:15px 10px 10px 10px; margin-bottom:18px; background:#f8f9fa; }
-.cuadrantes-readonly { background:#e9ecef; border-radius:4px; padding:4px 8px; font-size:0.95em; margin-bottom:10px; display:inline-block; }
+/* Títulos restaurados */
+.titulo-pagina-ytesa { color: #1a472a; margin-bottom: 20px; text-align: center; }
+.titulo-edificio-ytesa { color: #1a472a; margin: 0; text-align: center; font-weight: bold; }
 
-.maqueta-container { width: 100%; height: 460px; background: #f8f9fa; border: 2px dashed #dee2e6; margin-bottom: 30px; display: flex; align-items: center; justify-content: center; position: relative;}
+/* Botones personalizados restaurados */
+.btn-volver-ytesa, .btn-cancelar-ytesa, .btn-ytesa-action {
+    display:inline-block;
+    color:white;
+    border:none;
+    padding:10px 20px;
+    border-radius:4px;
+    text-decoration:none;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+
+.btn-volver-ytesa { background:#1a472a; margin-bottom:20px; }
+.btn-volver-ytesa:hover { background:#2d5a27; color: white;}
+
+.btn-cancelar-ytesa { background:#dc3545; }
+.btn-cancelar-ytesa:hover { background:#a71d2a; }
+
+.btn-ytesa-action { 
+    background:#1a472a; 
+    padding: 15px 30px; 
+    font-size: 1.1em; 
+    box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+}
+.btn-ytesa-action:hover { background:#2d5a27; transform: translateY(-1px); }
+
+/* ========================================================
+   SECCIONES DEL MAPA Y PISO (Estilo anterior gris)
+   ======================================================== */
+.campus-map-section, .piso-config-section {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 30px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.campus-map-section h2, .piso-config-section h2 { color: #1a472a; margin-bottom: 10px; }
+.campus-map-section p { color: #6c757d; margin-bottom: 20px; }
+
+/* Contenedor SVG centrado */
+.campus-svg-container {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto; /* Centrar */
+    border: 4px solid #2c3e50;
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #2c3e50;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+}
+
+.mapa-svg { width: 100%; height: auto; display: block; }
+
+/* Estilos SVG (Mantenemos igual) */
+.edificio-shape { transition: all 0.3s ease; }
+.edificio-shape.inactivo { fill: rgba(127, 140, 141, 0.4); stroke: rgba(127, 140, 141, 0.8); stroke-width: 2; cursor: not-allowed; }
+.edificio-shape.habilitado { fill: rgba(40, 167, 69, 0.5); stroke: #1a472a; stroke-width: 3; cursor: pointer; }
+.edificio-shape.habilitado:hover { fill: rgba(40, 167, 69, 0.8); stroke: #00ff00; stroke-width: 5; filter: drop-shadow(0px 0px 10px rgba(0, 255, 0, 0.9)); }
+.texto-edificio { font-size: 24px; font-weight: bold; fill: white; text-anchor: middle; filter: drop-shadow(2px 2px 3px rgba(0,0,0,0.9)); }
+
+/* ========================================================
+   ESTILOS DE LA MAQUETA INTERIOR (Grid restaurado)
+   ======================================================== */
+.maqueta-container { 
+    width: 100%; 
+    height: 460px; 
+    background: #f8f9fa; /* Fondo gris claro */
+    border: 2px dashed #dee2e6; 
+    border-radius: 8px;
+    margin-bottom: 30px; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    position: relative;
+    padding: 20px;
+}
 
 .grid-container {
     display: grid;
@@ -35,7 +104,7 @@ tr:hover { background-color: #f8f9fa; }
     height: 400px;
     position: relative;
     margin: 0 auto;
-    background-color: #e6c89a; 
+    background-color: #e6c89a; /* Color madera */
     border: 6px solid #2c3e50;
     border-radius: 8px;
     box-shadow: inset 0 0 20px rgba(0,0,0,0.1);
@@ -43,108 +112,40 @@ tr:hover { background-color: #f8f9fa; }
 }
 
 .pared-estatica { position: absolute; background-color: #2c3e50; height: 6px; z-index: 1; }
+.wall { position: absolute; background-color: #28a745; width: 14px; z-index: 3; transition: transform 0.4s ease; cursor: pointer; border-radius: 4px; display: flex; align-items: center; justify-content: center; box-shadow: 2px 2px 5px rgba(0,0,0,0.4); }
+.wall-number { color: white; font-size: 14px; font-weight: bold; transform: rotate(-90deg); }
 
-.wall {
-    position: absolute;
-    background-color: #28a745; 
-    width: 14px;
-    z-index: 3;
-    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 4px;
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
+/* Clases de Span restauradas */
+.area-span-4 { grid-column: span 4; }
+.area-span-12 { grid-column: span 12; width: 30%; } 
+.area-span-3 { grid-column: span 3; }
+
+.room-btn { 
+    position: relative; justify-self: center; align-self: center; 
+    width: 80%; height: 60px; 
+    border-radius: 6px; font-size: 16px; font-weight: bold; color: #000; 
+    display: flex; align-items: center; justify-content: center; z-index: 2; 
+    transition: all 0.3s ease; 
+    background-color: #ccc; /* Gris por defecto */
+    border: 1px solid #999;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.15); 
 }
 
-.wall-number { color: white; font-size: 14px; font-weight: bold; transform: rotate(-90deg); }
-.wall-number-h { color: white; font-size: 12px; font-weight: bold; transform: none; }
+.pasillo-static { background-color: #E57373 !important; color: white !important; pointer-events: none; border: none; box-shadow: none !important; }
 
+/* Muros y Puertas (Mantener iguales) */
 .bisagra-arriba { transform-origin: top left; top: 0; margin-left: -7px; margin-top: 2px; }
 .bisagra-abajo { transform-origin: bottom left; bottom: 0; margin-left: -7px; margin-bottom: 2px;}
-
-.room-btn {
-    position: relative;
-    justify-self: center;
-    align-self: center;
-    width: 80%;
-    height: 60px;
-    border-radius: 6px;
-    font-size: 16px;
-    font-weight: bold;
-    color: #000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.15);
-}
-
-.pasillo-static { background-color: #E57373 !important; color: white !important; pointer-events: none; box-shadow: none !important; }
-
-.linea-superior { width: 100%; left: 0; top: 33.33%; transform: translateY(-3px); }
-.linea-inferior { width: 100%; left: 0; top: 66.66%; transform: translateY(-3px); }
 .puerta-1 { left: 33.33%; height: 130px; }
 .puerta-2 { left: 66.66%; height: 130px; }
 .puerta-3 { left: 25%; height: 130px; }
 .puerta-4 { left: 50%; height: 130px; }
 .puerta-5 { left: 75%; height: 130px; }
-.area-span-4 { grid-column: span 4; }
-.area-span-12 { grid-column: span 12; width: 30%; } 
-.area-span-3 { grid-column: span 3; }
+.linea-superior { width: 100%; left: 0; top: 33.33%; transform: translateY(-3px); }
+.linea-inferior { width: 100%; left: 0; top: 66.66%; transform: translateY(-3px); }
 
-.grid-piso2 { grid-template-columns: repeat(24, 1fr); }
-
-.p2-span-3 { grid-column: span 3; }
-.p2-span-6 { grid-column: span 6; }
-.p2-span-18 { grid-column: span 18; width: 60%; }
-.p2-pasillo-color { background-color: #E57373 !important; } 
-
-#btn2-5 { width: 50% !important; justify-self: center; }
-
-.linea-superior-p2 { width: 75%; left: 25%; top: 33.33%; transform: translateY(-3px); }
-.linea-inferior-p2-left { width: 25%; left: 25%; top: 66.66%; transform: translateY(-3px); }
-.linea-inferior-p2-right { width: 25%; right: 0; top: 66.66%; transform: translateY(-3px); }
-
-.pared-divisoria-p2 { position: absolute; background-color: #2c3e50; width: 6px; z-index: 1; }
-.pared-divisoria-1 { left: 25%; top: 33.33%; height: 33.33%; transform: translateX(-3px); } 
-.pared-divisoria-2 { left: 50%; top: 66.66%; height: 33.33%; transform: translateX(-3px); } 
-.pared-divisoria-3 { left: 75%; top: 66.66%; height: 33.33%; transform: translateX(-3px); } 
-
-.p2-wall-top { top: 2px; height: 129px; }
-.p2-wall-bottom { bottom: 2px; height: 129px; }
-.puerta2-1 { left: 25%; }
-.puerta2-2 { left: 50%; }
-.puerta2-3 { left: 75%; }
-.puerta2-4 { left: 25%; }
-.puerta2-5 { left: 87.5%; }
-
-.wall-horizontal {
-    width: 25%;
-    height: 12px;
-    margin-top: -6px;
-    transform-origin: center left;
-}
-.puerta2-6 { left: 0; top: 33.33%; }
-.puerta2-7 { left: 0; top: 66.66%; }
-
-.btn-cargar { background: #ffc107; color: #000; padding: 6px 12px; font-size: 0.85em; border: none; border-radius: 4px; cursor: pointer; transition: 0.3s;}
-.btn-cargar:hover { background: #e0a800; }
-
-#mini-maqueta-container { width: 100%; height: 250px; background: #e9ecef; border: 2px dashed #ced4da; margin: 15px 0; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 8px;}
-.mini-maqueta-wrapper { transform: scale(0.45); transform-origin: center center; pointer-events: none; /* Evita que se pueda clickear la miniatura */ }
-/* Clase para las paredes de la miniatura (sin eventos de click) */
-.wall-static {
-    position: absolute; 
-    background-color: #28a745; 
-    width: 14px; 
-    z-index: 3;
-    display: flex; 
-    align-items: center; 
-    justify-content: center;
-    border-radius: 4px; 
-    box-shadow: 2px 2px 5px rgba(0,0,0,0.4);
-    pointer-events: none !important; /* Desactiva el click */
+/* Contenedor de acciones restaurado */
+.acciones-maqueta-container {
+    text-align: center;
+    margin-top: 30px;
 }

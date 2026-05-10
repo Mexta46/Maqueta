@@ -3,191 +3,175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestión de Áreas</title>
+    <title>Gestión de Áreas - ITESA Digital</title>
     
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
-
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="estilos/maqueta.css">
 </head>
 <body>
-    <div class="container">
-        <a href="inicio.html" class="btn-volver">&larr; Volver al Inicio</a>
-        <h1>Gestión de Áreas</h1>
+
+    <div class="container main-content-ytesa">
         
-        <div class="form-section" id="contenedor-formulario-edificio">
-            <h2 style="color: #1a472a; margin-bottom: 20px;">Crear Nuevo Edificio</h2>
-            <div class="form-group" style="padding:20px; background:#f8f9fa; border-radius:8px; border:1px solid #dee2e6;">
-                <div style="display:flex; gap:15px; align-items:end;">
-                    <div style="flex:1;">
-                        <label><strong>Nombre del edificio</strong></label>
-                        <input type="text" id="nuevo-edificio-nombre" placeholder="Ej: Edificio A, Almacen, etc.">
-                    </div>
-                    <div style="flex:1;">
-                        <label><strong>Piso</strong></label>
-                        <select id="nuevo-edificio-piso">
-                            <option value="">Seleccione el piso</option>
-                            <option value="piso1">Piso 1</option>
-                            <option value="piso2">Piso 2</option>
-                        </select>
-                    </div>
-                    <div>
-                        <button type="button" id="guardar-nuevo-edificio" style="background:#28a745;">Crear Edificio</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <a href="inicio.html" class="btn-volver-ytesa">&larr; Volver al Inicio</a>
+            <h1 class="titulo-pagina-ytesa">Gestión de Áreas y Hardware</h1>
+            <div></div> </div>
+        
+        <div class="campus-map-section" id="seccion-mapa-campus">
+            <h2>Mapa Interactivo del ITESA</h2>
+            <p>Haz clic sobre la silueta del edificio para gestionar sus áreas.</p>
+            
+            <div class="campus-svg-container">
+                <svg viewBox="0 0 1000 800" class="mapa-svg">
+                    
+                    <defs>
+                        <filter id="sombra-arbol" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="2" dy="3" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/>
+                        </filter>
+                        <filter id="sombra-edificio" x="-20%" y="-20%" width="140%" height="140%">
+                            <feDropShadow dx="3" dy="5" stdDeviation="3" flood-color="#000" flood-opacity="0.5"/>
+                        </filter>
+                    </defs>
 
-        <div class="maqueta-container" id="maqueta-container" style="display:none;">
-            <div class="grid-container" id="maqueta-grid">
-                <div class="pared-estatica linea-superior"></div>
-                <div class="pared-estatica linea-inferior"></div>
+                    <image href="uploads/mapa_itesa.jpg" x="0" y="0" width="1000" height="800" preserveAspectRatio="none" opacity="0.8" />
 
-                <div class="wall bisagra-arriba puerta-1" data-id="p1"><span class="wall-number">1</span></div>
-                <div class="wall bisagra-arriba puerta-2" data-id="p2"><span class="wall-number">2</span></div>
-                <div class="wall bisagra-abajo puerta-3" data-id="p3"><span class="wall-number">3</span></div>
-                <div class="wall bisagra-abajo puerta-4" data-id="p4"><span class="wall-number">4</span></div>
-                <div class="wall bisagra-abajo puerta-5" data-id="p5"><span class="wall-number">5</span></div>
+                    <g class="areas-verdes" fill="#82e0aa" opacity="0.35">
+                        <polygon points="120,640 270,670 340,540 280,440 140,410" />
+                        <polygon points="370,540 470,560 560,460 440,370" />
+                        <polygon points="200,800 350,700 300,600" />
+                        <polygon points="220,240 370,240 420,340 300,380 150,380" />
+                    </g>
 
-                <div class="room-btn area-span-4" id="btn-1">D</div>
-                <div class="room-btn area-span-4" id="btn-2">lc5</div>
-                <div class="room-btn area-span-4" id="btn-3">lc6</div>
-
-                <div class="room-btn area-span-12 pasillo-static">Pasillo</div>
-
-                <div class="room-btn area-span-3" id="btn-5">R</div>
-                <div class="room-btn area-span-3" id="btn-6">lc7</div>
-                <div class="room-btn area-span-3" id="btn-7">R</div>
-                <div class="room-btn area-span-3" id="btn-8">C</div>
-            </div>
-
-            <!-- MAQUETA PISO 2 -->
-            <div class="grid-container grid-piso2" id="maqueta-grid-p2" style="display:none;">
-                <div class="pared-estatica linea-superior-p2"></div>
-                <div class="pared-estatica linea-inferior-p2-left"></div>
-                <div class="pared-estatica linea-inferior-p2-right"></div>
-
-                <div class="pared-divisoria-p2 pared-divisoria-1"></div>
-                <div class="pared-divisoria-p2 pared-divisoria-2"></div>
-                <div class="pared-divisoria-p2 pared-divisoria-3"></div>
-
-                <!-- Muros Superiores: 1, 2, 3 -->
-                <div class="wall bisagra-arriba puerta2-1 p2-wall-top" data-id="p1"><span class="wall-number">1</span></div>
-                <div class="wall bisagra-arriba puerta2-2 p2-wall-top" data-id="p2"><span class="wall-number">2</span></div>
-                <div class="wall bisagra-arriba puerta2-3 p2-wall-top" data-id="p3"><span class="wall-number">3</span></div>
-                
-                <!-- Muros Laterales Izquierdos: 4 (arriba), 5 (abajo) -->
-                <div class="wall wall-horizontal puerta2-6" data-id="p4"><span class="wall-number-h">4</span></div>
-                <div class="wall wall-horizontal puerta2-7" data-id="p5"><span class="wall-number-h">5</span></div>
-
-                <!-- Muro Inferior: 6 -->
-                <div class="wall bisagra-abajo puerta2-4 p2-wall-bottom" data-id="p6"><span class="wall-number">6</span></div>
-
-                <!-- Botones de Cuartos -->
-                <div class="room-btn p2-span-6" id="btn2-1">LC2</div>
-                <div class="room-btn p2-span-6" id="btn2-2">LC3</div>
-                <div class="room-btn p2-span-6" id="btn2-3">LC4</div>
-                <div class="room-btn p2-span-6" id="btn2-4">Bodega</div>
-
-                <div class="room-btn p2-span-6" id="btn2-5">C</div>
-                <div class="room-btn p2-span-18 pasillo-static p2-pasillo-color">Pasillo</div>
-
-                <div class="room-btn p2-span-6" id="btn2-6">LC1</div>
-                <div class="room-btn p2-span-6" id="btn2-7">Side</div>
-                <div class="room-btn p2-span-6" style="opacity: 0; pointer-events: none;"></div> 
-                
-                <!-- K y Baño desactivados visualmente -->
-                <div class="room-btn p2-span-3 pasillo-static" style="background-color: #ccc !important; color: #666 !important;" id="btn2-8">K</div>
-                <div class="room-btn p2-span-3 pasillo-static" style="background-color: #ccc !important; color: #666 !important;" id="btn2-9">Baño</div>
-            </div>
-        </div>
-
-        <div style="text-align:center; margin-top:30px; display:none;" id="identificar-areas-container">
-            <button id="identificar-areas-btn" style="background:#1a472a;">Identificar Áreas</button>
-            <span id="num-areas" style="margin-left:20px; font-weight:bold; color:#1a472a; font-size:1.2rem;"></span>
-            <button id="cancelar-identificacion-btn" style="background:#dc3545; display:none; margin-left:20px;">Cancelar</button>
-            <button id="abrir-modal-areas-btn" style="background:#007bff; display:none; margin-left:20px;">Registrar áreas detectadas</button>
-            <button id="guardar-todo-btn" style="background:#28a745; display:none; margin-left:20px;">Guardar</button>
-        </div>
-
-        <div id="modal-areas" class="modal-edificio" style="display:none;">
-            <div class="modal-content-edificio">
-                <span class="close-modal-edificio" id="cerrar-modal-areas">&times;</span>
-                <h2>Registrar Áreas Detectadas</h2>
-                
-                <div class="form-group" style="margin-bottom:20px;">
-                    <label><strong>Seleccione el área a registrar:</strong></label>
-                    <select id="selector-area"><option value="">Seleccione un área...</option></select>
-                    <div id="areas-restantes" style="margin-top:10px; font-size:0.9em; color:#6c757d; display:none;"><strong>Áreas restantes: <span id="contador-areas">0</span></strong></div>
-                </div>
-
-                <form id="form-area-individual" enctype="multipart/form-data" style="display:none;">
-                    <div class="area-form-block">
-                        <label>Nombre del área (o salón):</label>
-                        <input type="text" id="nombre-area" name="nombre_area" required>
-                        <label>Encargado del área:</label>
-                        <select id="encargado-area" name="encargado_area" required></select>
-                        <label>Imagen referencial:</label>
-                        <input type="file" id="imagen-area" name="imagen_area" accept="image/*">
-                        <label>Cuartos que conforman este salón:</label>
-                        <input type="text" id="cuadrantes-area" name="cuadrantes_area" class="cuadrantes-readonly" readonly>
-                        <input type="hidden" id="id-edificio-area" name="id_edificio">
-                        <input type="hidden" id="no-area" name="no_area">
+                    <g class="arboles" fill="#1e8449" filter="url(#sombra-arbol)">
+                        <circle cx="200" cy="600" r="12" />
+                        <circle cx="230" cy="580" r="10" />
+                        <circle cx="250" cy="520" r="14" />
+                        <circle cx="300" cy="580" r="11" />
+                        <circle cx="320" cy="480" r="13" />
                         
-                        <div style="text-align:right; margin-top:15px;">
-                            <button type="button" id="guardar-area-individual" style="background:#28a745;">Guardar Salón (Temporal)</button>
-                            <button type="button" id="limpiar-formulario" style="background:#6c757d;">Limpiar</button>
-                        </div>
+                        <circle cx="450" cy="400" r="10" />
+                        <circle cx="480" cy="410" r="12" />
+                        <circle cx="420" cy="500" r="14" />
+                        <circle cx="520" cy="480" r="11" />
+
+                        <circle cx="450" cy="280" r="12" />
+                        <circle cx="500" cy="260" r="10" />
+                        <circle cx="320" cy="330" r="14" />
+                    </g>
+
+                    <g filter="url(#sombra-edificio)">
+                        <polygon points="190,120 250,140 210,290 150,270" class="edificio-shape inactivo"><title>Edificio F</title></polygon>
+                        <polygon points="300,50 400,80 380,120 280,90" class="edificio-shape inactivo"><title>Edificio G</title></polygon>
+                        <polygon points="360,240 400,250 380,310 340,300" class="edificio-shape inactivo"><title>Cafetería</title></polygon>
+                        <polygon points="140,350 280,380 260,480 120,450" class="edificio-shape inactivo"><title>Edificio B</title></polygon>
+                        <polygon points="410,390 560,420 530,520 380,490" class="edificio-shape inactivo"><title>Edificio C</title></polygon>
+                        <polygon points="560,560 680,590 650,730 530,700" class="edificio-shape inactivo"><title>Vinculación</title></polygon>
+                        <polygon points="710,300 930,330 880,620 660,590" class="edificio-shape inactivo polideportivo"><title>Polideportivo</title></polygon>
+                    </g>
+
+                    <g filter="url(#sombra-edificio)">
+                        <polygon points="490,260 640,290 620,380 470,350" class="edificio-shape habilitado" id="shape-ed-e">
+                            <title id="tooltip-ed-e">Edificio E</title>
+                        </polygon>
+                        <polygon points="130,600 270,640 240,730 100,690" class="edificio-shape habilitado" id="shape-ed-a">
+                            <title id="tooltip-ed-a">Edificio A</title>
+                        </polygon>
+                    </g>
+
+                    <text id="texto-ed-e" x="560" y="320" class="texto-edificio" pointer-events="none">Edificio E</text>
+                    <text id="texto-ed-a" x="180" y="670" class="texto-edificio" pointer-events="none">Edificio A</text>
+
+                </svg>
+            </div>
+        </div>
+
+        <div id="seccion-maqueta-interior" style="display:none;">
+            <div class="piso-config-section">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <button id="btn-volver-mapa" class="btn-cancelar-ytesa">&larr; Volver al Mapa</button>
+                    <h2 id="titulo-edificio-actual" class="titulo-edificio-ytesa">Configuración de Edificio</h2>
+                    <div></div> </div>
+
+                <div class="maqueta-container">
+                    <div class="grid-container" id="maqueta-grid">
+                        <div class="pared-estatica linea-superior"></div>
+                        <div class="pared-estatica linea-inferior"></div>
+                        <div class="wall bisagra-arriba puerta-1" data-id="p1"><span class="wall-number">1</span></div>
+                        <div class="wall bisagra-arriba puerta-2" data-id="p2"><span class="wall-number">2</span></div>
+                        <div class="wall bisagra-abajo puerta-3" data-id="p3"><span class="wall-number">3</span></div>
+                        <div class="wall bisagra-abajo puerta-4" data-id="p4"><span class="wall-number">4</span></div>
+                        <div class="wall bisagra-abajo puerta-5" data-id="p5"><span class="wall-number">5</span></div>
+                        <div class="room-btn area-span-4" id="btn-1">D</div>
+                        <div class="room-btn area-span-4" id="btn-2">LC5</div>
+                        <div class="room-btn area-span-4" id="btn-3">LC6</div>
+                        <div class="room-btn area-span-12 pasillo-static">Pasillo</div>
+                        <div class="room-btn area-span-3" id="btn-5">R</div>
+                        <div class="room-btn area-span-3" id="btn-6">LC7</div>
+                        <div class="room-btn area-span-3" id="btn-7">R</div>
+                        <div class="room-btn area-span-3" id="btn-8">C</div>
                     </div>
-                </form>
 
-                <div id="areas-guardadas" style="margin-top:20px; display:none;">
-                    <h3 style="color:#1a472a;">Salones Registrados (Pendientes de guardar):</h3>
-                    <div id="lista-areas-guardadas"></div>
+                    <div class="grid-container grid-piso2" id="maqueta-grid-p2" style="display:none;">
+                        <div class="pared-estatica linea-superior-p2"></div>
+                        <div class="pared-divisoria-p2 pared-divisoria-1"></div>
+                        <div class="wall bisagra-arriba puerta2-1 p2-wall-top" data-id="p1"><span class="wall-number">1</span></div>
+                        <div class="wall bisagra-arriba puerta2-2 p2-wall-top" data-id="p2"><span class="wall-number">2</span></div>
+                        <div class="wall bisagra-arriba puerta2-3 p2-wall-top" data-id="p3"><span class="wall-number">3</span></div>
+                        <div class="wall wall-horizontal puerta2-6" data-id="p4"><span class="wall-number-h">4</span></div>
+                        <div class="wall wall-horizontal puerta2-7" data-id="p5"><span class="wall-number-h">5</span></div>
+                        <div class="wall bisagra-abajo puerta2-4 p2-wall-bottom" data-id="p6"><span class="wall-number">6</span></div>
+                        <div class="room-btn p2-span-6" id="btn2-1">LC2</div>
+                        <div class="room-btn p2-span-6" id="btn2-2">LC3</div>
+                        <div class="room-btn p2-span-6" id="btn2-3">LC4</div>
+                        <div class="room-btn p2-span-6" id="btn2-4">Bodega</div>
+                        <div class="room-btn p2-span-18 pasillo-static p2-pasillo-color">Pasillo</div>
+                        <div class="room-btn p2-span-6" id="btn2-6">LC1</div>
+                        <div class="room-btn p2-span-6" id="btn2-7">Side</div>
+                    </div>
                 </div>
 
-                <div style="text-align:right; margin-top:20px;">
-                    <button type="button" id="cancelar-areas" style="background:#dc3545;">Cerrar Modal</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="areas-list">
-            <h2 style="color: #1a472a; margin-bottom: 20px;">Edificios Registrados</h2>
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 150px;">Nombre</th>
-                        <th style="width: 80px;">Piso</th>
-                        <th style="width: 120px;">Maqueta</th>
-                        <th style="width: 200px;">Imágenes</th>
-                        <th>Áreas/Salones</th>
-                        <th style="width: 120px;">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody id="tabla-edificios">
-                </tbody>
-            </table>
-        </div>
-
-        <div id="modal-cargar" class="modal-edificio" style="display:none;">
-            <div class="modal-content-edificio" style="max-width: 500px;">
-                <span class="close-modal-edificio" id="cerrar-modal-cargar">&times;</span>
-                <h2 style="color: #1a472a;">Confirmar Carga</h2>
-                <p style="margin-top: 10px; color: #495057;">¿Estás seguro de que deseas cargar la siguiente configuración en la maqueta?</p>
-                
-                <div id="mini-maqueta-container"></div>
-                
-                <div style="text-align:right; margin-top:20px;">
-                    <button type="button" id="confirmar-carga-btn" style="background:#28a745;">Sí, Cargar</button>
-                    <button type="button" id="cancelar-carga-btn" style="background:#dc3545; margin-left: 10px;">Cancelar</button>
+                <div class="acciones-maqueta-container" id="identificar-areas-container">
+                    <button id="identificar-areas-btn" class="btn-ytesa-action">Identificar áreas</button>
+                    <button id="guardar-todo-btn" class="btn-ytesa-action ms-3" style="display:none; background-color: #2e7d32;">Cargar a Maqueta</button>
                 </div>
             </div>
         </div>
-
     </div>
 
-    <script src="js/jquery.js"></script>
+    <div id="modal-edificios-inactivos" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6);">
+            <div style="background-color: #fff; margin: 5% auto; padding: 30px; border-radius: 12px; width: 90%; max-width: 800px; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
+                <span id="cerrar-modal-inactivos" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer; color: #7f8c8d;">&times;</span>
+                
+                <h2 style="color: #1a472a; margin-bottom: 25px; border-bottom: 2px solid #e9ecef; padding-bottom: 10px;">Configuraciones Inactivas (Edificio E)</h2>
+                
+                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
+                    <h3 style="color: #1a472a; margin-top: 0; margin-bottom: 15px; font-size: 1.1em;">+ Agregar Nueva Configuración</h3>
+                    <div style="display: flex; gap: 15px;">
+                        <input type="text" id="nuevo-nombre-config" placeholder="Ej: Distribución Semestre B, Evento Especial..." style="flex: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 1em;">
+                        <button id="btn-crear-config" style="background-color: #1a472a; color: white; border: none; padding: 10px 25px; border-radius: 4px; cursor: pointer; font-size: 1em; font-weight: bold; transition: 0.3s; white-space: nowrap;">Crear Edificio y Pisos</button>
+                    </div>
+                </div>
+
+                <p style="color: #6c757d; margin-bottom: 15px; font-size: 0.95em;">Selecciona una configuración de la lista para ver su estructura en la maqueta digital.</p>
+                
+                <div style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; background: white;">
+                        <thead style="background-color: #1a472a; color: white; position: sticky; top: 0;">
+                            <tr>
+                                <th style="padding: 15px; width: 35%; border-right: 1px solid #2d5a27;">Nombre de Configuración</th>
+                                <th style="padding: 15px; width: 45%; border-right: 1px solid #2d5a27;">Áreas y Personal Asignado</th>
+                                <th style="padding: 15px; width: 20%; text-align: center;">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lista-inactivos-body">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/maqueta.js"></script>
 </body>
 </html>

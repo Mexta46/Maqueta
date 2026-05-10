@@ -347,7 +347,8 @@ $app->post('/actualizar-personal', function ($request, $response) {
 
 use \Psr\Http\Message\ServerRequestInterface as Request;
 use \Psr\Http\Message\ResponseInterface as Response;
-
+/*
+VIEJO
 function generarConfiguracionInicial($piso) {
     $numeroPiso = ($piso == 'piso1') ? '1' : '2';
     return $numeroPiso . '%0,0,0,0,0,0,0,0,0,0%000000000';
@@ -492,6 +493,110 @@ $app->post('/edificio/actualizar_configuracion', function(Request $request,Respo
         $conexion->rollBack();
         return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
     }
+});*/
+
+//Nuevo
+
+$app->get('/mapa/nombres_activos', function (Request $request, Response $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    
+    // Consultamos los edificios que están marcados como seleccionados en la DB
+    $stmt = $conexion->prepare("SELECT TipoEdificio, Nombre FROM Edificio WHERE Seleccionado = 1");
+    $stmt->execute();
+    $edificiosActivos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    
+    // Nombres por defecto
+    $nombreE = "Edificio E";
+    $nombreA = "Edificio A";
+    $idEdificioE = null;
+    $idEdificioA = null;
+    
+    foreach($edificiosActivos as $ed) {
+        // ASIGNACIÓN DE TIPOS (Ajusta estos números según lo que uses en tu campo int(11) TipoEdificio)
+        // Supongamos que TipoEdificio = 1 es para el 'Edificio A' y TipoEdificio = 2 es para el 'Edificio E'
+        if ($ed['TipoEdificio'] == 2) { 
+            $nombreE = $ed['Nombre'];
+        }
+        if ($ed['TipoEdificio'] == 1) { 
+            $nombreA = $ed['Nombre'];
+        }
+    }
+    
+    return $response->withJson([
+        'nombre_edificio_e' => $nombreE,
+        'nombre_edificio_a' => $nombreA
+    ]);
 });
+
+// NUEVA RUTA: Crea el Edificio, busca los ESP y crea los 2 pisos
+$app->post('/edificio/alta_configuracion_e', function (Request $request, Response $response) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        $nombre = $request->getParsedBody()['nombre'] ?? '';
+
+        if (empty($nombre)) return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
+
+        $conexion->beginTransaction();
+
+        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, Seleccionado) VALUES (2, ?, 0)");
+        $stmtEd->execute([$nombre]);
+        $idEdificio = $conexion->lastInsertId();
+
+        $stmtEsp = $conexion->prepare("SELECT IdEsp, NumeracionMicro FROM Esp32 WHERE NumeracionMicro IN (3, 4)");
+        $stmtEsp->execute();
+        $esps = $stmtEsp->fetchAll(PDO::FETCH_ASSOC);
+        
+        $idEspPiso1 = null; $idEspPiso2 = null;
+        foreach($esps as $esp) {
+            if ($esp['NumeracionMicro'] == 3) $idEspPiso1 = $esp['IdEsp'];
+            if ($esp['NumeracionMicro'] == 4) $idEspPiso2 = $esp['IdEsp'];
+        }
+
+        $configInicial = "0,0,0,0,0,0,0,0,0,0%000000000";
+        $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Configuracion) VALUES (?, ?, ?, ?)");
+        
+        if($idEspPiso1) $stmtPiso->execute([$idEdificio, $idEspPiso1, 1, $configInicial]);
+        if($idEspPiso2) $stmtPiso->execute([$idEdificio, $idEspPiso2, 2, $configInicial]);
+
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+
+    } catch (Exception $e) {
+        if(isset($conexion)) $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
+$app->get('/edificios_inactivos/{tipo}', function (Request $request, Response $response, array $args) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        $tipo = (int)$args['tipo'];
+        
+        // Aumentamos el límite del GROUP_CONCAT por si un edificio tiene muchas áreas
+        $conexion->exec("SET SESSION group_concat_max_len = 1000000");
+        
+        // EL SECRETO ESTÁ AQUÍ: Hacemos los JOIN pasando por la tabla Piso
+        $query = "SELECT e.IdEdificio, e.Nombre as edificio_nombre, 
+                  GROUP_CONCAT(CONCAT('<div>', a.Nombre, ' - ', COALESCE(CONCAT(p.Nombres, ' ', p.ApellidoPaterno), 'Sin asignar'), '</div>') SEPARATOR '') as areas_info
+                  FROM Edificio e 
+                  LEFT JOIN Piso pi ON e.IdEdificio = pi.IdEdificio
+                  LEFT JOIN Area a ON pi.IdPiso = a.IdPiso 
+                  LEFT JOIN Personal p ON a.IdPersonal = p.IdPersonal
+                  WHERE e.TipoEdificio = ? AND e.Seleccionado = 0
+                  GROUP BY e.IdEdificio 
+                  ORDER BY e.Nombre";
+        
+        $stmt = $conexion->prepare($query);
+        $stmt->execute([$tipo]);
+        $edificios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        return $response->withJson($edificios);
+
+    } catch (Exception $e) {
+        // En lugar de crashear con error 500 oculto, devolvemos el error exacto de SQL
+        return $response->withJson(['error' => $e->getMessage()], 500);
+    }
+});
+
 
 ?>
