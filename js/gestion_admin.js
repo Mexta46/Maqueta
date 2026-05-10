@@ -37,11 +37,11 @@ function cargarTabla() {
         data.forEach(p => {
             rows += `
                 <tr>
-                    <td><strong>${p.user}</strong></td>
-                    <td>${p.contrasena}</td>
+                    <td><strong>${p.User}</strong></td>
+                    <td>${p.Contrasena}</td>
                     <td>
-                        <button class="btn btn-danger" onclick="eliminarPersonal(${p.id_administrador})">Eliminar</button>
-                        <button class="btn btn-edit" onclick="editarPersonal(${p.id_administrador})">Editar</button>
+                        <button class="btn btn-danger" onclick="eliminarPersonal(${p.IdAdministrador})">Eliminar</button>
+                        <button class="btn btn-edit" onclick="editarPersonal(${p.IdAdministrador})">Editar</button>
                     </td>
                 </tr>`;
         });

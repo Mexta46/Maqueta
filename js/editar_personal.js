@@ -1,14 +1,15 @@
 $(document).ready(function() {
     $.get('http://localhost/Maqueta/rest/public/datos-personal-editar', function(res) {
         if(res.status === 'success') {
-            $('#edit_nombres').val(res.personal.nombres);
-            $('#edit_apellidos').val(res.personal.apellidos);
-            $('#edit_correo').val(res.personal.correo);
-            $('#edit_telefono').val(res.personal.telefono);
+            $('#edit_nombres').val(res.personal.Nombres);
+            $('#edit_apellidoP').val(res.personal.ApellidoPaterno);
+            $('#edit_apellidoM').val(res.personal.ApellidoMaterno);
+            $('#edit_correo').val(res.personal.Correo);
+            $('#edit_telefono').val(res.personal.NumeroTelefonico);
 
             if(res.horarios.length > 0) {
                 res.horarios.forEach((h, index) => {
-                    agregarFilaHorario(index, h.dia, h.inicio, h.fin);
+                    agregarFilaHorario(index, h.Dia, h.inicio, h.fin);
                 });
             } else {
                 agregarFilaHorario(0, '', '', '');

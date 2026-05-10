@@ -1,8 +1,8 @@
 $(document).ready(function() {
     $.get('http://localhost/Maqueta/rest/public/datos-administrador-editar', function(res) {
         if(res.status === 'success') {
-            $('#usuario').val(res.personal.user);
-            $('#contra').val(res.personal.contrasena);
+            $('#usuario').val(res.personal.User);
+            $('#contra').val(res.personal.Contrasena);
         }
     });
     $('#formEditarPersonal').submit(function(e) {

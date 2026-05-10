@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost
--- Tiempo de generación: 09-05-2026 a las 03:38:39
+-- Tiempo de generación: 10-05-2026 a las 20:21:25
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -18,7 +18,7 @@ SET time_zone = "+00:00";
 /*!40101 SET NAMES utf8mb4 */;
 
 --
--- Base de datos: `gestion_edificioNuevo`
+-- Base de datos: `gestion_edificio`
 --
 
 -- --------------------------------------------------------
@@ -33,6 +33,14 @@ CREATE TABLE `Administrador` (
   `Contrasena` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
+--
+-- Volcado de datos para la tabla `Administrador`
+--
+
+INSERT INTO `Administrador` (`IdAdministrador`, `User`, `Contrasena`) VALUES
+(1, 'admin', '123'),
+(2, 'Nuevo', 'Nuego2');
+
 -- --------------------------------------------------------
 
 --
@@ -43,25 +51,10 @@ CREATE TABLE `Area` (
   `IdArea` int(11) NOT NULL,
   `Nombre` varchar(255) NOT NULL,
   `IdPiso` int(11) NOT NULL,
-  `IdDocente` int(11) NOT NULL,
+  `IdPersonal` int(11) DEFAULT NULL,
   `Imagen` varchar(255) NOT NULL,
   `Cuadrantes` varchar(255) NOT NULL,
   `NoArea` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `Docentes`
---
-
-CREATE TABLE `Docentes` (
-  `IdDocentes` int(11) NOT NULL,
-  `Nombres` varchar(255) NOT NULL,
-  `ApellidoPaterno` varchar(255) NOT NULL,
-  `ApellidoMaterno` varchar(255) NOT NULL,
-  `Correo` varchar(255) NOT NULL,
-  `NumeroTelefonico` varchar(10) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 -- --------------------------------------------------------
@@ -101,8 +94,39 @@ CREATE TABLE `Horario` (
   `Dia` enum('Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo') NOT NULL,
   `HoraInicio` time NOT NULL,
   `HoraFin` time NOT NULL,
-  `IdDocente` int(11) NOT NULL
+  `IdPersonal` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Volcado de datos para la tabla `Horario`
+--
+
+INSERT INTO `Horario` (`IdHorario`, `Dia`, `HoraInicio`, `HoraFin`, `IdPersonal`) VALUES
+(4, 'Miércoles', '09:00:00', '16:00:00', 1),
+(5, 'Martes', '09:00:00', '16:00:00', 1),
+(6, 'Lunes', '09:00:00', '16:00:00', 1);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `Personal`
+--
+
+CREATE TABLE `Personal` (
+  `IdPersonal` int(11) NOT NULL,
+  `Nombres` varchar(255) NOT NULL,
+  `ApellidoPaterno` varchar(255) NOT NULL,
+  `ApellidoMaterno` varchar(255) NOT NULL,
+  `Correo` varchar(255) NOT NULL,
+  `NumeroTelefonico` varchar(10) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Volcado de datos para la tabla `Personal`
+--
+
+INSERT INTO `Personal` (`IdPersonal`, `Nombres`, `ApellidoPaterno`, `ApellidoMaterno`, `Correo`, `NumeroTelefonico`) VALUES
+(1, 'Roman', 'Ortega', 'Hernandez', 'division_sistemas@itesa.edu.mx', '7751123457');
 
 -- --------------------------------------------------------
 
@@ -133,13 +157,9 @@ ALTER TABLE `Administrador`
 -- Indices de la tabla `Area`
 --
 ALTER TABLE `Area`
-  ADD PRIMARY KEY (`IdArea`);
-
---
--- Indices de la tabla `Docentes`
---
-ALTER TABLE `Docentes`
-  ADD PRIMARY KEY (`IdDocentes`);
+  ADD PRIMARY KEY (`IdArea`),
+  ADD KEY `fk_area_piso` (`IdPiso`),
+  ADD KEY `fk_area_personal` (`IdPersonal`);
 
 --
 -- Indices de la tabla `Edificio`
@@ -157,13 +177,22 @@ ALTER TABLE `Esp32`
 -- Indices de la tabla `Horario`
 --
 ALTER TABLE `Horario`
-  ADD PRIMARY KEY (`IdHorario`);
+  ADD PRIMARY KEY (`IdHorario`),
+  ADD KEY `fk_horario_personal` (`IdPersonal`);
+
+--
+-- Indices de la tabla `Personal`
+--
+ALTER TABLE `Personal`
+  ADD PRIMARY KEY (`IdPersonal`);
 
 --
 -- Indices de la tabla `Piso`
 --
 ALTER TABLE `Piso`
-  ADD PRIMARY KEY (`IdPiso`);
+  ADD PRIMARY KEY (`IdPiso`),
+  ADD KEY `fk_piso_edificio` (`IdEdificio`),
+  ADD KEY `fk_piso_esp` (`IdEsp`);
 
 --
 -- AUTO_INCREMENT de las tablas volcadas
@@ -173,19 +202,13 @@ ALTER TABLE `Piso`
 -- AUTO_INCREMENT de la tabla `Administrador`
 --
 ALTER TABLE `Administrador`
-  MODIFY `IdAdministrador` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdAdministrador` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT de la tabla `Area`
 --
 ALTER TABLE `Area`
   MODIFY `IdArea` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `Docentes`
---
-ALTER TABLE `Docentes`
-  MODIFY `IdDocentes` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT de la tabla `Edificio`
@@ -203,13 +226,43 @@ ALTER TABLE `Esp32`
 -- AUTO_INCREMENT de la tabla `Horario`
 --
 ALTER TABLE `Horario`
-  MODIFY `IdHorario` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdHorario` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+
+--
+-- AUTO_INCREMENT de la tabla `Personal`
+--
+ALTER TABLE `Personal`
+  MODIFY `IdPersonal` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
 
 --
 -- AUTO_INCREMENT de la tabla `Piso`
 --
 ALTER TABLE `Piso`
   MODIFY `IdPiso` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- Restricciones para tablas volcadas
+--
+
+--
+-- Filtros para la tabla `Area`
+--
+ALTER TABLE `Area`
+  ADD CONSTRAINT `fk_area_personal` FOREIGN KEY (`IdPersonal`) REFERENCES `Personal` (`IdPersonal`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_area_piso` FOREIGN KEY (`IdPiso`) REFERENCES `Piso` (`IdPiso`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `Horario`
+--
+ALTER TABLE `Horario`
+  ADD CONSTRAINT `fk_horario_personal` FOREIGN KEY (`IdPersonal`) REFERENCES `Personal` (`IdPersonal`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Filtros para la tabla `Piso`
+--
+ALTER TABLE `Piso`
+  ADD CONSTRAINT `fk_piso_edificio` FOREIGN KEY (`IdEdificio`) REFERENCES `Edificio` (`IdEdificio`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_piso_esp` FOREIGN KEY (`IdEsp`) REFERENCES `Esp32` (`IdEsp`) ON DELETE CASCADE ON UPDATE CASCADE;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

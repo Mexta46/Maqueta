@@ -1,8 +1,6 @@
 $(document).ready(function() {
-    // 1. Cargar datos al iniciar
     cargarTabla();
 
-    // 2. Lógica para agregar campos de horario dinámicamente
     $('#btn-add-horario').click(function() {
         const idx = $('.horario-row').length;
         const fila = `
@@ -26,7 +24,8 @@ $(document).ready(function() {
 
     const datos = {
         nombres: $('input[name="nombres"]').val(),
-        apellidos: $('input[name="apellidos"]').val(),
+        apellidoP: $('input[name="apellidoP"]').val(),
+        apellidoM: $('input[name="apellidoM"').val(),
         correo: $('input[name="correo"]').val(),
         telefono: $('input[name="telefono"]').val(),
         horarios: []
@@ -68,12 +67,12 @@ function cargarTabla() {
         data.forEach(p => {
             rows += `
                 <tr>
-                    <td><strong>${p.apellidos}, ${p.nombres}</strong></td>
-                    <td>${p.correo}<br><small>${p.telefono || ''}</small></td>
+                    <td><strong>${p.ApellidoPaterno},${p.ApellidoMaterno}, ${p.Nombres}</strong></td>
+                    <td>${p.Correo}<br><small>${p.NumeroTelefonico || ''}</small></td>
                     <td><ul class="horarios-list">${p.horarios_html || 'Sin horario'}</ul></td>
                     <td>
-                        <button class="btn btn-danger" onclick="eliminarPersonal(${p.id_personal})">Eliminar</button>
-                        <button class="btn btn-edit" onclick="editarPersonal(${p.id_personal})">Editar</button>
+                        <button class="btn btn-danger" onclick="eliminarPersonal(${p.IdPersonal})">Eliminar</button>
+                        <button class="btn btn-edit" onclick="editarPersonal(${p.IdPersonal})">Editar</button>
                     </td>
                 </tr>`;
         });

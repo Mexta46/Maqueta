@@ -10,7 +10,7 @@ $app->post('/login', function ($request, $response) {
         $pass = $params['contrasena'];
 
         $db = (ClaseConexion::singleton())->dbh;
-        $stmt = $db->prepare("SELECT * FROM administrador WHERE user = ? AND contrasena = ?");
+        $stmt = $db->prepare("SELECT * FROM Administrador WHERE User = ? AND Contrasena = ?");
         $stmt->bindParam(1, $user);
         $stmt->bindParam(2, $pass);
         $stmt->execute();
@@ -18,8 +18,8 @@ $app->post('/login', function ($request, $response) {
         if ($result) {
             $db=null;
             $stmt=null;
-            $_SESSION['user_id'] = $result['id_administrador'];
-            $_SESSION['user_name'] = $result['user'];
+            $_SESSION['user_id'] = $result['IdAdministrador'];
+            $_SESSION['user_name'] = $result['User'];
             $_SESSION['is_logged'] = true;
             $_SESSION['admin_id']=$_SESSION['user_id'];
             $_SESSION['last_activity'] = time();
@@ -58,14 +58,14 @@ $app->get('/obtener-personal', function ($request, $response) {
         $db = (ClaseConexion::singleton())->dbh;
         $sql = "SELECT p.*, 
                 GROUP_CONCAT(
-                    CONCAT('<li>', h.dia, ': ', TIME_FORMAT(h.hora_inicio, '%H:%i'), ' - ', TIME_FORMAT(h.hora_fin, '%H:%i'), '</li>')
-                    ORDER BY FIELD(h.dia, 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo')
+                    CONCAT('<li>', h.Dia, ': ', TIME_FORMAT(h.HoraInicio, '%H:%i'), ' - ', TIME_FORMAT(h.HoraFin, '%H:%i'), '</li>')
+                    ORDER BY FIELD(h.Dia, 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo')
                     SEPARATOR ''
                 ) as horarios_html
-                FROM personal p
-                LEFT JOIN horario h ON p.id_personal = h.id_personal
-                GROUP BY p.id_personal
-                ORDER BY p.apellidos, p.nombres";
+                FROM Personal p
+                LEFT JOIN Horario h ON p.IdPersonal = h.IdPersonal
+                GROUP BY p.IdPersonal
+                ORDER BY p.ApellidoPaterno, p.ApellidoMaterno, p.Nombres";
         
         $stmt = $db->prepare($sql);
         $stmt->execute();
@@ -76,14 +76,15 @@ $app->get('/obtener-personal', function ($request, $response) {
     } catch (Exception $e) {
         return $response->withJson(['error' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 $app->post('/agregar-personal', function ($request, $response) {
     try {
         $params = $request->getParsedBody();
         
         $nombres = $params['nombres'];
-        $apellidos = $params['apellidos'];
+        $apellidoP = $params['apellidoP'];
+        $apellidoM = $params['apellidoM'];
         $correo = $params['correo'];
         $telefono = $params['telefono'];
         $horarios = $params['horarios'] ?? [];
@@ -91,12 +92,12 @@ $app->post('/agregar-personal', function ($request, $response) {
         $db = (ClaseConexion::singleton())->dbh;
         $db->beginTransaction();
 
-        $stmt = $db->prepare("INSERT INTO personal (nombres, apellidos, correo, telefono) VALUES (?, ?, ?, ?)");
-        $stmt->execute([$nombres, $apellidos, $correo, $telefono]);
+        $stmt = $db->prepare("INSERT INTO Personal (Nombres, ApellidoPaterno, ApellidoMaterno, Correo, NumeroTelefonico) VALUES (?, ?, ?, ?, ?)");
+        $stmt->execute([$nombres, $apellidoP, $apellidoM, $correo, $telefono]);
         $id_personal = $db->lastInsertId();
 
         if (!empty($horarios)) {
-            $stmtH = $db->prepare("INSERT INTO horario (dia, hora_inicio, hora_fin, id_personal) VALUES (?, ?, ?, ?)");
+            $stmtH = $db->prepare("INSERT INTO Horario (Dia, HoraInicio, HoraFin, IdPersonal) VALUES (?, ?, ?, ?)");
             foreach ($horarios as $h) {
                 if (!empty($h['dia'])) {
                     $stmtH->execute([$h['dia'], $h['inicio'], $h['fin'], $id_personal]);
@@ -110,7 +111,7 @@ $app->post('/agregar-personal', function ($request, $response) {
         if(isset($db)) $db->rollBack();
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 $app->post('/eliminar-personal', function ($request, $response) {
     try {
@@ -118,7 +119,7 @@ $app->post('/eliminar-personal', function ($request, $response) {
         $id = $params['id'];
 
         $db = (ClaseConexion::singleton())->dbh;
-        $stmt = $db->prepare("DELETE FROM personal WHERE id_personal = ?");
+        $stmt = $db->prepare("DELETE FROM Personal WHERE IdPersonal = ?");
         $stmt->execute([$id]);
         
         $db = null;
@@ -126,7 +127,7 @@ $app->post('/eliminar-personal', function ($request, $response) {
     } catch (Exception $e) {
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 $app->post('/editar-personal', function ($request, $response) {
     try {
@@ -136,7 +137,7 @@ $app->post('/editar-personal', function ($request, $response) {
     } catch (Exception $e) {
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 
 //administradores
@@ -144,8 +145,8 @@ $app->get('/obtener-administradores', function ($request, $response) {
     try {
         $db = (ClaseConexion::singleton())->dbh;
 
-        $sql = "SELECT id_administrador, user, contrasena
-                FROM administrador WHERE id_administrador <> 3";
+        $sql = "SELECT IdAdministrador, User, Contrasena
+                FROM Administrador WHERE IdAdministrador <> 1";
 
         $stmt = $db->prepare($sql);
         $stmt->execute();
@@ -156,7 +157,7 @@ $app->get('/obtener-administradores', function ($request, $response) {
     } catch (Exception $e) {
         return $response->withJson(['error' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 $app->post('/agregar-administrador', function ($request, $response) {
     try {
@@ -168,7 +169,7 @@ $app->post('/agregar-administrador', function ($request, $response) {
         $db = (ClaseConexion::singleton())->dbh;
 
         $stmt = $db->prepare(
-            "INSERT INTO administrador (user, contrasena) VALUES (?, ?)"
+            "INSERT INTO Administrador (User, Contrasena) VALUES (?, ?)"
         );
         $stmt->execute([$user, $contrasena]);
 
@@ -182,7 +183,7 @@ $app->post('/agregar-administrador', function ($request, $response) {
             'msg' => $e->getMessage()
         ], 500);
     }
-});
+}); //modificado
 
 $app->post('/eliminar-administrador', function ($request, $response) {
     try {
@@ -192,7 +193,7 @@ $app->post('/eliminar-administrador', function ($request, $response) {
         $db = (ClaseConexion::singleton())->dbh;
 
         $stmt = $db->prepare(
-            "DELETE FROM administrador WHERE id_administrador = ?"
+            "DELETE FROM Administrador WHERE IdAdministrador = ?"
         );
         $stmt->execute([$id]);
 
@@ -203,7 +204,7 @@ $app->post('/eliminar-administrador', function ($request, $response) {
             'msg' => $e->getMessage()
         ], 500);
     }
-});
+}); //modificado
 
 $app->post('/editar-administrador', function ($request, $response) {
     try {
@@ -231,7 +232,7 @@ $app->get('/datos-administrador-editar', function ($request, $response) {
         $id = $_SESSION['idEditar'];
         $db = (ClaseConexion::singleton())->dbh;
 
-        $stmt = $db->prepare("SELECT * FROM administrador WHERE id_administrador = ?");
+        $stmt = $db->prepare("SELECT * FROM Administrador WHERE IdAdministrador = ?");
         $stmt->execute([$id]);
         $personal = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -247,7 +248,7 @@ $app->get('/datos-administrador-editar', function ($request, $response) {
     } catch (Exception $e) {
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 $app->post('/actualizar-administrador', function ($request, $response) {
     try {
@@ -257,7 +258,7 @@ $app->post('/actualizar-administrador', function ($request, $response) {
         $db = (ClaseConexion::singleton())->dbh;
         $db->beginTransaction();
 
-        $stmt = $db->prepare("UPDATE administrador SET user = ?, contrasena = ? WHERE id_administrador = ?");
+        $stmt = $db->prepare("UPDATE Administrador SET User = ?, Contrasena = ? WHERE IdAdministrador = ?");
         $stmt->execute([
             $params['usuario'], 
             $params['contra'], 
@@ -271,7 +272,7 @@ $app->post('/actualizar-administrador', function ($request, $response) {
         if(isset($db)) $db->rollBack();
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); // modificado
 
 $app->get('/datos-personal-editar', function ($request, $response) {
     try {
@@ -282,7 +283,7 @@ $app->get('/datos-personal-editar', function ($request, $response) {
         $id = $_SESSION['idEdiar'];
         $db = (ClaseConexion::singleton())->dbh;
 
-        $stmt = $db->prepare("SELECT * FROM personal WHERE id_personal = ?");
+        $stmt = $db->prepare("SELECT * FROM Personal WHERE IdPersonal = ?");
         $stmt->execute([$id]);
         $personal = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -290,7 +291,7 @@ $app->get('/datos-personal-editar', function ($request, $response) {
             return $response->withJson(['status' => 'error', 'msg' => 'Personal no encontrado'], 404);
         }
 
-        $stmtH = $db->prepare("SELECT dia, hora_inicio as inicio, hora_fin as fin FROM horario WHERE id_personal = ?");
+        $stmtH = $db->prepare("SELECT Dia, HoraInicio as inicio, HoraFin as fin FROM Horario WHERE IdPersonal = ?");
         $stmtH->execute([$id]);
         $horarios = $stmtH->fetchAll(PDO::FETCH_ASSOC);
 
@@ -303,7 +304,7 @@ $app->get('/datos-personal-editar', function ($request, $response) {
     } catch (Exception $e) {
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 $app->post('/actualizar-personal', function ($request, $response) {
     try {
@@ -313,20 +314,21 @@ $app->post('/actualizar-personal', function ($request, $response) {
         $db = (ClaseConexion::singleton())->dbh;
         $db->beginTransaction();
 
-        $stmt = $db->prepare("UPDATE personal SET nombres = ?, apellidos = ?, correo = ?, telefono = ? WHERE id_personal = ?");
+        $stmt = $db->prepare("UPDATE Personal SET Nombres = ?, ApellidoPaterno = ?, ApellidoMaterno = ?, Correo = ?, NumeroTelefonico = ? WHERE IdPersonal = ?");
         $stmt->execute([
             $params['nombres'], 
-            $params['apellidos'], 
+            $params['apellidoP'], 
+            $params['apellidoM'],
             $params['correo'], 
             $params['telefono'], 
             $id
         ]);
 
-        $stmtDel = $db->prepare("DELETE FROM horario WHERE id_personal = ?");
+        $stmtDel = $db->prepare("DELETE FROM Horario WHERE IdPersonal = ?");
         $stmtDel->execute([$id]);
 
         if (isset($params['horarios']) && is_array($params['horarios'])) {
-            $stmtH = $db->prepare("INSERT INTO horario (dia, hora_inicio, hora_fin, id_personal) VALUES (?, ?, ?, ?)");
+            $stmtH = $db->prepare("INSERT INTO Horario (Dia, HoraInicio, HoraFin, IdPersonal) VALUES (?, ?, ?, ?)");
             foreach ($params['horarios'] as $h) {
                 if (!empty($h['dia'])) {
                     $stmtH->execute([$h['dia'], $h['inicio'], $h['fin'], $id]);
@@ -341,7 +343,7 @@ $app->post('/actualizar-personal', function ($request, $response) {
         if(isset($db)) $db->rollBack();
         return $response->withJson(['status' => 'error', 'msg' => $e->getMessage()], 500);
     }
-});
+}); //modificado
 
 use \Psr\Http\Message\ServerRequestInterface as Request;
 use \Psr\Http\Message\ResponseInterface as Response;
