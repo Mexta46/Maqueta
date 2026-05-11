@@ -709,5 +709,40 @@ $app->get('/maqueta/datos_sincronizacion', function (Request $request, Response 
     }
 });
 
+$app->post('/edificio/alta_configuracion_a', function (Request $request, Response $response) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        $nombre = $request->getParsedBody()['nombre'] ?? '';
 
+        if (empty($nombre)) return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
+
+        $conexion->beginTransaction();
+
+        // Creamos el edificio Tipo 1 (Edificio A)
+        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES (1, ?, '', 0)");
+        $stmtEd->execute([$nombre]);
+        $idEdificio = $conexion->lastInsertId();
+
+        // Configuraciones por defecto. 
+        // Piso 1: 8 servos, 10 LEDs (10 cuartos)
+        $configPiso1 = "0,0,0,0,0,0,0,0%0000000000";
+        // Piso 2: 6 servos, 8 LEDs (8 cuartos)
+        $configPiso2 = "0,0,0,0,0,0%00000000";
+        
+        $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Imagen, Configuracion) VALUES (?, ?, ?, '', ?)");
+        
+        // Asignamos ESP32 1 para Piso 1, TipoPiso = 1 (LEDs normales)
+        $stmtPiso->execute([$idEdificio, 1, 1, $configPiso1]);
+        
+        // Asignamos ESP32 2 para Piso 2, TipoPiso = 2 (LEDs normales)
+        $stmtPiso->execute([$idEdificio, 2, 2, $configPiso2]); // <-- ESTE ES EL CAMBIO (2, 2 en vez de 2, 1)
+
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+
+    } catch (Exception $e) {
+        if(isset($conexion)) $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
 ?>
