@@ -547,7 +547,6 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
     }
 });
 
-// Obtener todas las configuraciones (Activas e Inactivas)
 $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Response $response, array $args) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
@@ -573,7 +572,6 @@ $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Respo
     }
 });
 
-// Botón para Seleccionar/Activar una configuración
 $app->post('/edificio/seleccionar', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
@@ -649,7 +647,6 @@ $app->post('/edificio/eliminar_inactivo', function (Request $request, Response $
     }
 });
 
-// Guardar de un solo golpe (Servos, LEDs y Nombres)
 $app->post('/piso/guardar_todo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $params = $request->getParsedBody();
@@ -693,13 +690,9 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
     }
 });
 
-// ==========================================
-// RUTA DE RED WIFI PARA LOS ESP32
-// ==========================================
 $app->get('/maqueta/datos_sincronizacion', function (Request $request, Response $response) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
-        // Buscamos los pisos activos que tengan un ESP32 asignado con una IP válida
         $query = "SELECT p.TipoPiso, p.Configuracion, esp.DireccionIp 
                   FROM Piso p 
                   INNER JOIN Edificio e ON p.IdEdificio = e.IdEdificio 

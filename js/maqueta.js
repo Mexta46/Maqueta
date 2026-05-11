@@ -7,13 +7,6 @@ window.listaPersonal = [];
 window.currentRawAreas = ""; 
 window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
 
-// ==========================================
-// MAGIA DE RED: SINCRONIZAR CON LOS ESP32 VÍA WIFI (JSON POST)
-// ¡AQUÍ ESTÁ LA FUNCIÓN! Ahora está declarada al principio, antes de usarla.
-// ==========================================
-// ==========================================
-// MAGIA DE RED: SINCRONIZAR CON LOS ESP32 VÍA WIFI (JSON POST)
-// ==========================================
 window.sincronizarMaquetaFisica = function() {
     $.get(`${API_URL}/maqueta/datos_sincronizacion`).done(function(pisos) {
         
@@ -28,17 +21,14 @@ window.sincronizarMaquetaFisica = function() {
             let servosArr = parts[0].split(',').map(Number).slice(0, 7);
             let payload = { tipo: tipo, servos: servosArr, leds: [], ledsRGB: [] };
 
-            // 3. Desglosar LEDs según el tipo de piso
             if (tipo === 1) {
-                // LEDs normales (0 y 1)
                 payload.leds = parts[1].split('').map(Number).slice(0, 7);
             } else if (tipo === 2) {
-                // NeoPixels (Separados por comas)
-                let hexArray = parts[1].split(','); // <--- CORRECCIÓN: Separamos usando la coma
+                let hexArray = parts[1].split(',');
                 let matrizRGB = [];
                 for (let i = 0; i < 7; i++) {
                     let hex = hexArray[i] || "CCCCCC";
-                    hex = hex.replace('#', ''); // Por si acaso se coló un hashtag
+                    hex = hex.replace('#', '');
                     
                     let r = parseInt(hex.substring(0, 2), 16) || 0;
                     let g = parseInt(hex.substring(2, 4), 16) || 0;
@@ -48,7 +38,6 @@ window.sincronizarMaquetaFisica = function() {
                 payload.ledsRGB = matrizRGB;
             }
 
-            // Subimos el tiempo de espera a 8 Segundos
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 8000); 
 
@@ -69,7 +58,6 @@ window.sincronizarMaquetaFisica = function() {
             .catch(err => {
                 clearTimeout(timeoutId);
                 
-                // AQUÍ IMPRIMIMOS EL ERROR REAL
                 if (err.name === 'AbortError') {
                     console.error(`[TIMEOUT] El ESP32 en ${piso.DireccionIp} tardó más de 8 segundos en responder.`);
                 } else if (err.message === 'Failed to fetch') {
@@ -85,17 +73,13 @@ window.sincronizarMaquetaFisica = function() {
         console.warn("[AVISO] Base de datos no respondió los datos de ESP32.");
     });
 };
-// ==========================================
-// INICIO DE LA PÁGINA (AQUÍ EMPIEZA A EJECUTARSE TODO)
-// ==========================================
+
 $(document).ready(function() {
     
-    // AHORA SÍ FUNCIONA PORQUE LA FUNCIÓN YA EXISTE ARRIBA
     window.sincronizarMaquetaFisica();
     
     cargarNombresMapa();
     
-    // CARGAR PERSONAL EN SEGUNDO PLANO
     $.get(`${API_URL}/obtener-personal`).done(function(data) {
         window.listaPersonal = data || [];
     });
@@ -113,9 +97,6 @@ $(document).ready(function() {
         });
     }
 
-    // ==========================================
-    // 1. CARGAR TABLA, DIBUJAR MINIATURAS Y ESTADOS
-    // ==========================================
     function cargarListaConfiguraciones(tipo) {
         $.get(`${API_URL}/edificios_configuraciones/${tipo}`).done(function(data) {
             let tbody = $('#lista-inactivos-body');
@@ -201,9 +182,7 @@ $(document).ready(function() {
         $target.append($clon);
     }
 
-    // ==========================================
-    // 2. FUNCIÓN MAESTRA DE COLORES Y NOMBRES
-    // ==========================================
+    
     function aplicarColores($grid, tipoPiso, servosArray, rawAreasStr = "") {
         let d1 = servosArray[0] === 1, d2 = servosArray[1] === 1, d3 = servosArray[2] === 1;
         let d4 = servosArray[3] === 1, d5 = servosArray[4] === 1, d6 = servosArray[5] === 1;
@@ -305,9 +284,7 @@ $(document).ready(function() {
         return grupos;
     }
 
-    // ==========================================
-    // 3. EVENTOS PRINCIPALES
-    // ==========================================
+    
     $('#shape-ed-e').off('click').on('click', function() {
         $('#nuevo-nombre-config').val(''); 
         cargarListaConfiguraciones(2); 
@@ -316,7 +293,6 @@ $(document).ready(function() {
 
     $('#cerrar-modal-inactivos').on('click', () => $('#modal-edificios-inactivos').fadeOut());
 
-    // BOTÓN ACTIVAR CONFIGURACIÓN
     $(document).on('click', '.btn-seleccionar-config', function() {
         let idEdificio = $(this).data('id');
         let tipoEdificio = $(this).data('tipo');
@@ -332,7 +308,7 @@ $(document).ready(function() {
             if(res.success) {
                 cargarListaConfiguraciones(tipoEdificio);
                 cargarNombresMapa(); 
-                window.sincronizarMaquetaFisica(); // Sincroniza
+                window.sincronizarMaquetaFisica();
             } else {
                 alert("Error al seleccionar: " + res.error);
                 btn.prop('disabled', false).text('Activar');
@@ -363,7 +339,6 @@ $(document).ready(function() {
             .always(() => btn.prop('disabled', false).text('Crear Edificio y Pisos'));
     });
 
-    // ABRIR EDITOR INTERACTIVO
     $(document).on('click', '.piso-btn-trigger', function() {
         const idPiso = $(this).data('idpiso');
         const tipo = $(this).data('tipo');
@@ -404,7 +379,6 @@ $(document).ready(function() {
         
         window.areasDetectadas = aplicarColores($maquetaInteractiva, tipo, servosArray, window.currentRawAreas);
 
-        // ROTAR PAREDES EN EL EDITOR
         $maquetaInteractiva.find('.wall').off('click').on('click', function() {
             const idWall = $(this).data('id'); 
             const currentState = window.states.servos[idWall] || 0;
@@ -482,9 +456,6 @@ $(document).ready(function() {
         return match ? (hex(match[1]) + hex(match[2]) + hex(match[3])).toUpperCase() : "CCCCCC";
     }
 
-    // ==========================================
-    // MAGIA: IDENTIFICAR ÁREAS Y ESCRIBIR EN VIVO
-    // ==========================================
     $('#btn-identificar-modal').off('click').on('click', function() {
         if (!window.areasDetectadas || window.areasDetectadas.length === 0) return;
 
@@ -550,9 +521,6 @@ $(document).ready(function() {
         });
     });
 
-    // ==========================================
-    // EVENTO FINAL: GUARDAR CONFIGURACIÓN Y ÁREAS
-    // ==========================================
     $('#btn-guardar-cambios-piso').off('click').on('click', function() {
         if (!window.edificioActualIdPiso) {
             alert("Error: No se ha seleccionado un piso válido.");
