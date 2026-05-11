@@ -544,7 +544,7 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
         $idEdificio = $conexion->lastInsertId();
 
         // 2. Buscar dinámicamente los ESPs con numeración 3 (Piso 1) y 4 (Piso 2)
-        $stmtEsp = $conexion->prepare("SELECT IdEsp, NumeracionMicro FROM Esp32 WHERE NumeracionMicro IN (3, 4)");
+        /*$stmtEsp = $conexion->prepare("SELECT IdEsp, NumeracionMicro FROM Esp32 WHERE NumeracionMicro IN (3, 4)");
         $stmtEsp->execute();
         $esps = $stmtEsp->fetchAll(PDO::FETCH_ASSOC);
         
@@ -552,7 +552,7 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
         foreach($esps as $esp) {
             if ($esp['NumeracionMicro'] == 3) $idEspPiso1 = $esp['IdEsp'];
             if ($esp['NumeracionMicro'] == 4) $idEspPiso2 = $esp['IdEsp'];
-        }
+        }*/
 
         // 3. Crear los dos pisos con la configuración inicial que pediste
         $configPiso1 = "0,0,0,0,0,0,0,0,0,0%000000000";
@@ -562,8 +562,8 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
         $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Imagen, Configuracion) VALUES (?, ?, ?, '', ?)");
         
         // Se insertan solo si encontraste los ESPs en la base de datos
-        if($idEspPiso1) $stmtPiso->execute([$idEdificio, $idEspPiso1, 1, $configPiso1]);
-        if($idEspPiso2) $stmtPiso->execute([$idEdificio, $idEspPiso2, 2, $configPiso2]);
+        $stmtPiso->execute([$idEdificio, 3, 1, $configPiso1]);
+        $stmtPiso->execute([$idEdificio, 3, 2, $configPiso2]);
 
         $conexion->commit();
         return $response->withJson(['success' => true]);
@@ -580,8 +580,10 @@ $app->get('/edificios_inactivos/{tipo}', function (Request $request, Response $r
         $tipo = (int)$args['tipo'];
         $conexion->exec("SET SESSION group_concat_max_len = 1000000");
         
+        // MODIFICACIÓN: Agregamos raw_areas_info para tener los datos puros (Nombre y Cuadrantes)
         $query = "SELECT e.IdEdificio, e.Nombre as edificio_nombre, 
                   GROUP_CONCAT(DISTINCT CONCAT(pi.IdPiso, ':', pi.TipoPiso, ':', pi.Configuracion) SEPARATOR '||') as pisos_info,
+                  GROUP_CONCAT(DISTINCT CONCAT(a.Nombre, '::', a.Cuadrantes) SEPARATOR '|||') as raw_areas_info,
                   GROUP_CONCAT(DISTINCT CONCAT('<div style=\"border-left: 3px solid #1a472a; padding-left: 8px; margin-bottom:4px;\"><b>', a.Nombre, '</b> - ', COALESCE(CONCAT(p.Nombres, ' ', p.ApellidoPaterno), 'Sin asignar'), '</div>') SEPARATOR '') as areas_info
                   FROM Edificio e 
                   LEFT JOIN Piso pi ON e.IdEdificio = pi.IdEdificio
@@ -595,6 +597,110 @@ $app->get('/edificios_inactivos/{tipo}', function (Request $request, Response $r
         return $response->withJson($stmt->fetchAll(PDO::FETCH_ASSOC));
     } catch (Exception $e) {
         return $response->withJson(['error' => $e->getMessage()], 500);
+    }
+});
+
+// RUTA ACTUALIZADA: Renombrar Edificio usando la nueva estructura
+$app->post('/edificio/renombrar_inactivo', function (Request $request, Response $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    $parsedBody = $request->getParsedBody();
+    
+    $id_edificio = (int)($parsedBody['id_edificio'] ?? 0);
+    $nuevo_nombre = $parsedBody['nuevo_nombre'] ?? '';
+
+    if (!$id_edificio || empty(trim($nuevo_nombre))) {
+         return $response->withJson(['success' => false, 'error' => 'Datos incompletos'], 400);
+    }
+
+    try {
+        // Se utilizan mayúsculas para coincidir con la tabla "Edificio"
+        $stmt = $conexion->prepare("UPDATE Edificio SET Nombre = ? WHERE IdEdificio = ?");
+        $stmt->execute([trim($nuevo_nombre), $id_edificio]);
+        
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
+// NUEVA RUTA: Eliminar edificio inactivo y sus dependencias (Pisos y Áreas)
+$app->post('/edificio/eliminar_inactivo', function (Request $request, Response $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
+    
+    if (!$id_edificio) {
+        return $response->withJson(['success' => false, 'error' => 'ID de edificio no proporcionado'], 400);
+    }
+
+    try {
+        $conexion->beginTransaction();
+        
+        // 1. Eliminar áreas en cascada (las que pertenezcan a los pisos de este edificio)
+        $stmtAreas = $conexion->prepare("DELETE a FROM Area a INNER JOIN Piso p ON a.IdPiso = p.IdPiso WHERE p.IdEdificio = ?");
+        $stmtAreas->execute([$id_edificio]);
+        
+        // 2. Eliminar los pisos asociados al edificio
+        $stmtPisos = $conexion->prepare("DELETE FROM Piso WHERE IdEdificio = ?");
+        $stmtPisos->execute([$id_edificio]);
+        
+        // 3. Eliminar el edificio principal
+        $stmtEdif = $conexion->prepare("DELETE FROM Edificio WHERE IdEdificio = ?");
+        $stmtEdif->execute([$id_edificio]);
+        
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
+// ==========================================
+// RUTA: GUARDAR PISO Y ÁREAS DE FORMA MASIVA
+// ==========================================
+$app->post('/piso/guardar_todo', function ($request, $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    $params = $request->getParsedBody();
+    
+    $id_piso = (int)($params['id_piso'] ?? 0);
+    $configuracion = $params['configuracion'] ?? '';
+    $areas = $params['areas'] ?? []; 
+
+    if (!$id_piso || empty($configuracion)) {
+         return $response->withJson(['success' => false, 'error' => 'Datos de piso incompletos'], 400);
+    }
+
+    try {
+        $conexion->beginTransaction();
+
+        // 1. Guardar la configuración (Servos y Neopixels/Leds)
+        $stmtPiso = $conexion->prepare("UPDATE Piso SET Configuracion = ? WHERE IdPiso = ?");
+        $stmtPiso->execute([$configuracion, $id_piso]);
+
+        // 2. Limpiar las áreas que este piso tenía registradas antes
+        $stmtDel = $conexion->prepare("DELETE FROM Area WHERE IdPiso = ?");
+        $stmtDel->execute([$id_piso]);
+
+        // 3. Insertar las áreas detectadas interactivamente
+        if (!empty($areas)) {
+            $stmtArea = $conexion->prepare("INSERT INTO Area (Nombre, IdPiso, IdPersonal, Cuadrantes, NoArea, Imagen) VALUES (?, ?, ?, ?, ?, '')");
+            foreach ($areas as $index => $area) {
+                $id_personal = !empty($area['id_personal']) ? (int)$area['id_personal'] : null;
+                $stmtArea->execute([
+                    $area['nombre'],
+                    $id_piso,
+                    $id_personal,
+                    $area['cuadrantes'],
+                    $index + 1 // Asigna el Número de Área en orden
+                ]);
+            }
+        }
+        
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
     }
 });
 

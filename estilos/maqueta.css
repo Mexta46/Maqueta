@@ -149,3 +149,37 @@ body { background: #f5f5f5; padding: 20px; }
     text-align: center;
     margin-top: 30px;
 }
+
+/* ========================================================
+   AJUSTES EXACTOS PARA EL PISO 2 (Estética de la imagen 2)
+   ======================================================== */
+.area-span-9 { grid-column: span 9; }
+
+/* La línea superior ahora empieza después del cuarto C (left: 25%) y ocupa el 75% restante */
+.linea-superior-p2 { width: 75%; left: 25%; top: 33.33%; transform: translateY(-3px); position: absolute; background-color: #2c3e50; height: 6px; z-index: 1; }
+/* La línea inferior izquierda ahora empieza después de LC1 (left: 25%) y solo llega hasta el pasillo (width: 25%) */
+.linea-inferior-izq-p2 { width: 25%; left: 25%; top: 66.66%; transform: translateY(-3px); position: absolute; background-color: #2c3e50; height: 6px; z-index: 1; }
+.linea-inferior-der-p2 { width: 25%; right: 0; top: 66.66%; transform: translateY(-3px); position: absolute; background-color: #2c3e50; height: 6px; z-index: 1; }
+
+/* Se cambió el height de 66.66% a 33.33% */
+.linea-vertical-1-p2 { width: 6px; height: 33.33%; left: 25%; top: 33.33%; transform: translateX(-3px); position: absolute; background-color: #2c3e50; z-index: 1; }
+.linea-vertical-2-p2 { width: 6px; height: 33.33%; left: 50%; top: 66.66%; transform: translateX(-3px); position: absolute; background-color: #2c3e50; z-index: 1; }
+.linea-vertical-3-p2 { width: 6px; height: 33.33%; left: 75%; top: 66.66%; transform: translateX(-3px); position: absolute; background-color: #2c3e50; z-index: 1; }
+
+/* Posiciones de las Puertas Verticales */
+.puerta2-1 { left: 25%; top: 0; height: 130px; }
+.puerta2-2 { left: 50%; top: 0; height: 130px; }
+.puerta2-3 { left: 75%; top: 0; height: 130px; }
+.puerta2-6 { left: 25%; bottom: 0; height: 130px; } 
+
+/* Modificadores estructurales para las Puertas Horizontales (4 y 5) */
+.wall-horizontal { 
+    height: 14px !important; 
+    transform-origin: left center; 
+    flex-direction: row !important; 
+}
+.wall-number-h { color: white; font-size: 14px; font-weight: bold; transform: none; padding-left: 5px; }
+
+/* Ahora abarcan exactamente el ancho del cuarto C (25%) pegadas a la izquierda */
+.puerta2-4 { left: 0; top: 33.33%; margin-top: -7px; width: 25% !important; }
+.puerta2-5 { left: 0; top: 66.66%; margin-top: -7px; width: 25% !important; }

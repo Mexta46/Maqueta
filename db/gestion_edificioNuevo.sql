@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost
--- Tiempo de generación: 10-05-2026 a las 20:21:25
+-- Tiempo de generación: 11-05-2026 a las 05:19:47
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -57,6 +57,16 @@ CREATE TABLE `Area` (
   `NoArea` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
+--
+-- Volcado de datos para la tabla `Area`
+--
+
+INSERT INTO `Area` (`IdArea`, `Nombre`, `IdPiso`, `IdPersonal`, `Imagen`, `Cuadrantes`, `NoArea`) VALUES
+(1, 'Nuevo', 1, 1, '', '1,2,3', '1'),
+(2, 'Área 2', 1, NULL, '', '5', '2'),
+(3, 'Área 3', 1, NULL, '', '6,7', '3'),
+(4, 'Área 4', 1, NULL, '', '8', '4');
+
 -- --------------------------------------------------------
 
 --
@@ -67,8 +77,18 @@ CREATE TABLE `Edificio` (
   `IdEdificio` int(11) NOT NULL,
   `TipoEdificio` int(11) NOT NULL,
   `Nombre` varchar(100) NOT NULL,
-  `ImgMaqueta` varchar(255) NOT NULL
+  `ImgMaqueta` varchar(255) DEFAULT NULL,
+  `Seleccionado` int(11) NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Volcado de datos para la tabla `Edificio`
+--
+
+INSERT INTO `Edificio` (`IdEdificio`, `TipoEdificio`, `Nombre`, `ImgMaqueta`, `Seleccionado`) VALUES
+(1, 2, 'Nuevo', '', 1),
+(3, 2, 'Nuevo 2', '', 0),
+(5, 2, 'Nuevo 3', '', 0);
 
 -- --------------------------------------------------------
 
@@ -78,10 +98,17 @@ CREATE TABLE `Edificio` (
 
 CREATE TABLE `Esp32` (
   `IdEsp` int(11) NOT NULL,
-  `NumeracionMicro` int(11) NOT NULL,
   `DireccionIp` varchar(255) NOT NULL,
   `DireccionMac` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Volcado de datos para la tabla `Esp32`
+--
+
+INSERT INTO `Esp32` (`IdEsp`, `DireccionIp`, `DireccionMac`) VALUES
+(3, '000.000.000.000', 'B0:CB:D8:8A:6D:9C'),
+(4, '000.000.000.000', '28:05:A5:31:B1:4C');
 
 -- --------------------------------------------------------
 
@@ -142,6 +169,16 @@ CREATE TABLE `Piso` (
   `Imagen` varchar(255) NOT NULL,
   `Configuracion` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
+
+--
+-- Volcado de datos para la tabla `Piso`
+--
+
+INSERT INTO `Piso` (`IdPiso`, `IdEdificio`, `IdEsp`, `TipoPiso`, `Imagen`, `Configuracion`) VALUES
+(1, 3, 3, 1, '', '1,1,0,1,0,0,0,0,0,0%111001100'),
+(2, 3, 4, 2, '', '0,0,0,0,1,1,0,0,0,0%FF3B30,34C759,007AFF,FF9500,AF52DE,AF52DE,AF52DE'),
+(3, 5, 3, 1, '', '0,0,0,0,0,0,0,0,0,0%000000000'),
+(4, 5, 3, 2, '', '0,0,0,0,0,0,0,0,0,0%000000000');
 
 --
 -- Índices para tablas volcadas
@@ -208,19 +245,13 @@ ALTER TABLE `Administrador`
 -- AUTO_INCREMENT de la tabla `Area`
 --
 ALTER TABLE `Area`
-  MODIFY `IdArea` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdArea` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `Edificio`
 --
 ALTER TABLE `Edificio`
-  MODIFY `IdEdificio` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `Esp32`
---
-ALTER TABLE `Esp32`
-  MODIFY `IdEsp` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdEdificio` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT de la tabla `Horario`
@@ -238,7 +269,7 @@ ALTER TABLE `Personal`
 -- AUTO_INCREMENT de la tabla `Piso`
 --
 ALTER TABLE `Piso`
-  MODIFY `IdPiso` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `IdPiso` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- Restricciones para tablas volcadas
