@@ -499,27 +499,16 @@ $app->post('/edificio/actualizar_configuracion', function(Request $request,Respo
 
 $app->get('/mapa/nombres_activos', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
-    
-    // Consultamos los edificios que están marcados como seleccionados en la DB
     $stmt = $conexion->prepare("SELECT TipoEdificio, Nombre FROM Edificio WHERE Seleccionado = 1");
     $stmt->execute();
     $edificiosActivos = $stmt->fetchAll(PDO::FETCH_ASSOC);
     
-    // Nombres por defecto
     $nombreE = "Edificio E";
     $nombreA = "Edificio A";
-    $idEdificioE = null;
-    $idEdificioA = null;
     
     foreach($edificiosActivos as $ed) {
-        // ASIGNACIÓN DE TIPOS (Ajusta estos números según lo que uses en tu campo int(11) TipoEdificio)
-        // Supongamos que TipoEdificio = 1 es para el 'Edificio A' y TipoEdificio = 2 es para el 'Edificio E'
-        if ($ed['TipoEdificio'] == 2) { 
-            $nombreE = $ed['Nombre'];
-        }
-        if ($ed['TipoEdificio'] == 1) { 
-            $nombreA = $ed['Nombre'];
-        }
+        if ($ed['TipoEdificio'] == 2) { $nombreE = $ed['Nombre']; }
+        if ($ed['TipoEdificio'] == 1) { $nombreA = $ed['Nombre']; }
     }
     
     return $response->withJson([
@@ -528,7 +517,6 @@ $app->get('/mapa/nombres_activos', function (Request $request, Response $respons
     ]);
 });
 
-// NUEVA RUTA VITAL: Crear Edificio y sus dos Pisos dinámicamente
 $app->post('/edificio/alta_configuracion_e', function (Request $request, Response $response) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
@@ -538,32 +526,17 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
 
         $conexion->beginTransaction();
 
-        // 1. Crear el Edificio E (CORRECCIÓN: Agregamos ImgMaqueta con un valor vacío '')
         $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES (2, ?, '', 0)");
         $stmtEd->execute([$nombre]);
         $idEdificio = $conexion->lastInsertId();
 
-        // 2. Buscar dinámicamente los ESPs con numeración 3 (Piso 1) y 4 (Piso 2)
-        /*$stmtEsp = $conexion->prepare("SELECT IdEsp, NumeracionMicro FROM Esp32 WHERE NumeracionMicro IN (3, 4)");
-        $stmtEsp->execute();
-        $esps = $stmtEsp->fetchAll(PDO::FETCH_ASSOC);
-        
-        $idEspPiso1 = null; $idEspPiso2 = null;
-        foreach($esps as $esp) {
-            if ($esp['NumeracionMicro'] == 3) $idEspPiso1 = $esp['IdEsp'];
-            if ($esp['NumeracionMicro'] == 4) $idEspPiso2 = $esp['IdEsp'];
-        }*/
-
-        // 3. Crear los dos pisos con la configuración inicial que pediste
         $configPiso1 = "0,0,0,0,0,0,0,0,0,0%000000000";
-        $configPiso2 = "0,0,0,0,0,0,0,0,0,0%000000000";
+        $configPiso2 = "0,0,0,0,0,0,0,0,0,0%FF3B30,34C759,007AFF,FF9500,AF52DE,00C7BE,FFCC00";
         
-        // CORRECCIÓN: Agregamos Imagen con valor vacío '' por precaución en la tabla Piso
         $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Imagen, Configuracion) VALUES (?, ?, ?, '', ?)");
         
-        // Se insertan solo si encontraste los ESPs en la base de datos
         $stmtPiso->execute([$idEdificio, 3, 1, $configPiso1]);
-        $stmtPiso->execute([$idEdificio, 3, 2, $configPiso2]);
+        $stmtPiso->execute([$idEdificio, 4, 2, $configPiso2]);
 
         $conexion->commit();
         return $response->withJson(['success' => true]);
@@ -574,14 +547,14 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
     }
 });
 
-$app->get('/edificios_inactivos/{tipo}', function (Request $request, Response $response, array $args) {
+// Obtener todas las configuraciones (Activas e Inactivas)
+$app->get('/edificios_configuraciones/{tipo}', function (Request $request, Response $response, array $args) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
         $tipo = (int)$args['tipo'];
         $conexion->exec("SET SESSION group_concat_max_len = 1000000");
         
-        // MODIFICACIÓN: Agregamos raw_areas_info para tener los datos puros (Nombre y Cuadrantes)
-        $query = "SELECT e.IdEdificio, e.Nombre as edificio_nombre, 
+        $query = "SELECT e.IdEdificio, e.Nombre as edificio_nombre, e.Seleccionado,
                   GROUP_CONCAT(DISTINCT CONCAT(pi.IdPiso, ':', pi.TipoPiso, ':', pi.Configuracion) SEPARATOR '||') as pisos_info,
                   GROUP_CONCAT(DISTINCT CONCAT(a.Nombre, '::', a.Cuadrantes) SEPARATOR '|||') as raw_areas_info,
                   GROUP_CONCAT(DISTINCT CONCAT('<div style=\"border-left: 3px solid #1a472a; padding-left: 8px; margin-bottom:4px;\"><b>', a.Nombre, '</b> - ', COALESCE(CONCAT(p.Nombres, ' ', p.ApellidoPaterno), 'Sin asignar'), '</div>') SEPARATOR '') as areas_info
@@ -589,8 +562,8 @@ $app->get('/edificios_inactivos/{tipo}', function (Request $request, Response $r
                   LEFT JOIN Piso pi ON e.IdEdificio = pi.IdEdificio
                   LEFT JOIN Area a ON pi.IdPiso = a.IdPiso 
                   LEFT JOIN Personal p ON a.IdPersonal = p.IdPersonal
-                  WHERE e.TipoEdificio = ? AND e.Seleccionado = 0
-                  GROUP BY e.IdEdificio ORDER BY e.Nombre";
+                  WHERE e.TipoEdificio = ? 
+                  GROUP BY e.IdEdificio ORDER BY e.Seleccionado DESC, e.Nombre ASC";
         
         $stmt = $conexion->prepare($query);
         $stmt->execute([$tipo]);
@@ -600,7 +573,33 @@ $app->get('/edificios_inactivos/{tipo}', function (Request $request, Response $r
     }
 });
 
-// RUTA ACTUALIZADA: Renombrar Edificio usando la nueva estructura
+// Botón para Seleccionar/Activar una configuración
+$app->post('/edificio/seleccionar', function (Request $request, Response $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
+    $tipo_edificio = (int)($request->getParsedBody()['tipo_edificio'] ?? 0);
+
+    if (!$id_edificio || !$tipo_edificio) {
+        return $response->withJson(['success' => false, 'error' => 'Faltan datos'], 400);
+    }
+
+    try {
+        $conexion->beginTransaction();
+        
+        $stmtDesact = $conexion->prepare("UPDATE Edificio SET Seleccionado = 0 WHERE TipoEdificio = ?");
+        $stmtDesact->execute([$tipo_edificio]);
+        
+        $stmtAct = $conexion->prepare("UPDATE Edificio SET Seleccionado = 1 WHERE IdEdificio = ?");
+        $stmtAct->execute([$id_edificio]);
+        
+        $conexion->commit();
+        return $response->withJson(['success' => true]);
+    } catch (Exception $e) {
+        $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
 $app->post('/edificio/renombrar_inactivo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
@@ -613,7 +612,6 @@ $app->post('/edificio/renombrar_inactivo', function (Request $request, Response 
     }
 
     try {
-        // Se utilizan mayúsculas para coincidir con la tabla "Edificio"
         $stmt = $conexion->prepare("UPDATE Edificio SET Nombre = ? WHERE IdEdificio = ?");
         $stmt->execute([trim($nuevo_nombre), $id_edificio]);
         
@@ -623,7 +621,6 @@ $app->post('/edificio/renombrar_inactivo', function (Request $request, Response 
     }
 });
 
-// NUEVA RUTA: Eliminar edificio inactivo y sus dependencias (Pisos y Áreas)
 $app->post('/edificio/eliminar_inactivo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
@@ -635,15 +632,12 @@ $app->post('/edificio/eliminar_inactivo', function (Request $request, Response $
     try {
         $conexion->beginTransaction();
         
-        // 1. Eliminar áreas en cascada (las que pertenezcan a los pisos de este edificio)
         $stmtAreas = $conexion->prepare("DELETE a FROM Area a INNER JOIN Piso p ON a.IdPiso = p.IdPiso WHERE p.IdEdificio = ?");
         $stmtAreas->execute([$id_edificio]);
         
-        // 2. Eliminar los pisos asociados al edificio
         $stmtPisos = $conexion->prepare("DELETE FROM Piso WHERE IdEdificio = ?");
         $stmtPisos->execute([$id_edificio]);
         
-        // 3. Eliminar el edificio principal
         $stmtEdif = $conexion->prepare("DELETE FROM Edificio WHERE IdEdificio = ?");
         $stmtEdif->execute([$id_edificio]);
         
@@ -655,10 +649,8 @@ $app->post('/edificio/eliminar_inactivo', function (Request $request, Response $
     }
 });
 
-// ==========================================
-// RUTA: GUARDAR PISO Y ÁREAS DE FORMA MASIVA
-// ==========================================
-$app->post('/piso/guardar_todo', function ($request, $response) {
+// Guardar de un solo golpe (Servos, LEDs y Nombres)
+$app->post('/piso/guardar_todo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $params = $request->getParsedBody();
     
@@ -667,21 +659,18 @@ $app->post('/piso/guardar_todo', function ($request, $response) {
     $areas = $params['areas'] ?? []; 
 
     if (!$id_piso || empty($configuracion)) {
-         return $response->withJson(['success' => false, 'error' => 'Datos de piso incompletos'], 400);
+         return $response->withJson(['success' => false, 'error' => 'Datos incompletos'], 400);
     }
 
     try {
         $conexion->beginTransaction();
 
-        // 1. Guardar la configuración (Servos y Neopixels/Leds)
         $stmtPiso = $conexion->prepare("UPDATE Piso SET Configuracion = ? WHERE IdPiso = ?");
         $stmtPiso->execute([$configuracion, $id_piso]);
 
-        // 2. Limpiar las áreas que este piso tenía registradas antes
         $stmtDel = $conexion->prepare("DELETE FROM Area WHERE IdPiso = ?");
         $stmtDel->execute([$id_piso]);
 
-        // 3. Insertar las áreas detectadas interactivamente
         if (!empty($areas)) {
             $stmtArea = $conexion->prepare("INSERT INTO Area (Nombre, IdPiso, IdPersonal, Cuadrantes, NoArea, Imagen) VALUES (?, ?, ?, ?, ?, '')");
             foreach ($areas as $index => $area) {
@@ -691,7 +680,7 @@ $app->post('/piso/guardar_todo', function ($request, $response) {
                     $id_piso,
                     $id_personal,
                     $area['cuadrantes'],
-                    $index + 1 // Asigna el Número de Área en orden
+                    $index + 1 
                 ]);
             }
         }
@@ -703,5 +692,29 @@ $app->post('/piso/guardar_todo', function ($request, $response) {
         return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
     }
 });
+
+// ==========================================
+// RUTA DE RED WIFI PARA LOS ESP32
+// ==========================================
+$app->get('/maqueta/datos_sincronizacion', function (Request $request, Response $response) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        // Buscamos los pisos activos que tengan un ESP32 asignado con una IP válida
+        $query = "SELECT p.TipoPiso, p.Configuracion, esp.DireccionIp 
+                  FROM Piso p 
+                  INNER JOIN Edificio e ON p.IdEdificio = e.IdEdificio 
+                  INNER JOIN Esp32 esp ON p.IdEsp = esp.IdEsp 
+                  WHERE e.Seleccionado = 1 
+                  AND esp.DireccionIp IS NOT NULL 
+                  AND esp.DireccionIp != ''";
+        
+        $stmt = $conexion->prepare($query);
+        $stmt->execute();
+        return $response->withJson($stmt->fetchAll(PDO::FETCH_ASSOC));
+    } catch (Exception $e) {
+        return $response->withJson(['error' => $e->getMessage()], 500);
+    }
+});
+
 
 ?>

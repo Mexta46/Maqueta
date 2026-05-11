@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: localhost
--- Tiempo de generación: 11-05-2026 a las 05:19:47
+-- Tiempo de generación: 11-05-2026 a las 08:09:35
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.2.12
 
@@ -62,10 +62,11 @@ CREATE TABLE `Area` (
 --
 
 INSERT INTO `Area` (`IdArea`, `Nombre`, `IdPiso`, `IdPersonal`, `Imagen`, `Cuadrantes`, `NoArea`) VALUES
-(1, 'Nuevo', 1, 1, '', '1,2,3', '1'),
-(2, 'Área 2', 1, NULL, '', '5', '2'),
-(3, 'Área 3', 1, NULL, '', '6,7', '3'),
-(4, 'Área 4', 1, NULL, '', '8', '4');
+(49, 'Área 10', 6, NULL, '', '10', '1'),
+(50, 'Área 11', 6, NULL, '', '11', '2'),
+(51, 'Área 12', 6, NULL, '', '12', '3'),
+(52, 'Área 12', 6, NULL, '', '9,13', '4'),
+(53, 'Área 13', 6, NULL, '', '14,15', '5');
 
 -- --------------------------------------------------------
 
@@ -86,9 +87,9 @@ CREATE TABLE `Edificio` (
 --
 
 INSERT INTO `Edificio` (`IdEdificio`, `TipoEdificio`, `Nombre`, `ImgMaqueta`, `Seleccionado`) VALUES
-(1, 2, 'Nuevo', '', 1),
-(3, 2, 'Nuevo 2', '', 0),
-(5, 2, 'Nuevo 3', '', 0);
+(6, 2, 'Nuevo 2', '', 0),
+(9, 2, 'Nuevo', '', 1),
+(10, 2, 'Nuevo 3', '', 0);
 
 -- --------------------------------------------------------
 
@@ -108,7 +109,7 @@ CREATE TABLE `Esp32` (
 
 INSERT INTO `Esp32` (`IdEsp`, `DireccionIp`, `DireccionMac`) VALUES
 (3, '000.000.000.000', 'B0:CB:D8:8A:6D:9C'),
-(4, '000.000.000.000', '28:05:A5:31:B1:4C');
+(4, '192.168.1.11', '28:05:A5:31:B1:4C');
 
 -- --------------------------------------------------------
 
@@ -175,10 +176,12 @@ CREATE TABLE `Piso` (
 --
 
 INSERT INTO `Piso` (`IdPiso`, `IdEdificio`, `IdEsp`, `TipoPiso`, `Imagen`, `Configuracion`) VALUES
-(1, 3, 3, 1, '', '1,1,0,1,0,0,0,0,0,0%111001100'),
-(2, 3, 4, 2, '', '0,0,0,0,1,1,0,0,0,0%FF3B30,34C759,007AFF,FF9500,AF52DE,AF52DE,AF52DE'),
-(3, 5, 3, 1, '', '0,0,0,0,0,0,0,0,0,0%000000000'),
-(4, 5, 3, 2, '', '0,0,0,0,0,0,0,0,0,0%000000000');
+(5, 6, 3, 1, '', '0,0,0,0,0,0,0,0,0,0%000000000'),
+(6, 6, 4, 2, '', '0,0,0,1,0,1,0,0,0,0%FF3B30,34C759,007AFF,FF9500,FF3B30,00C7BE,00C7BE'),
+(11, 9, 3, 1, '', '0,0,0,0,0,0,0,0,0,0%000000000'),
+(12, 9, 4, 2, '', '0,0,0,0,0,0,0,0,0,0%FF3B30,34C759,007AFF,FF9500,AF52DE,00C7BE,FFCC00'),
+(13, 10, 3, 1, '', '0,0,0,0,0,0,0,0,0,0%000000000'),
+(14, 10, 4, 2, '', '0,0,0,0,0,0,0,0,0,0%FF3B30,34C759,007AFF,FF9500,AF52DE,00C7BE,FFCC00');
 
 --
 -- Índices para tablas volcadas
@@ -245,13 +248,13 @@ ALTER TABLE `Administrador`
 -- AUTO_INCREMENT de la tabla `Area`
 --
 ALTER TABLE `Area`
-  MODIFY `IdArea` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `IdArea` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=54;
 
 --
 -- AUTO_INCREMENT de la tabla `Edificio`
 --
 ALTER TABLE `Edificio`
-  MODIFY `IdEdificio` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
+  MODIFY `IdEdificio` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT de la tabla `Horario`
@@ -269,7 +272,7 @@ ALTER TABLE `Personal`
 -- AUTO_INCREMENT de la tabla `Piso`
 --
 ALTER TABLE `Piso`
-  MODIFY `IdPiso` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `IdPiso` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- Restricciones para tablas volcadas

@@ -3,12 +3,96 @@ window.edificioActualId = null;
 window.edificioActualPiso = null;
 window.edificioActualIdPiso = null; 
 window.areasDetectadas = [];
-window.listaPersonal = []; // Guardará el personal para los selects
-window.currentRawAreas = ""; // Memoria temporal para los nombres de las áreas
+window.listaPersonal = []; 
+window.currentRawAreas = ""; 
 window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0 } };
 
-$(document).ready(function() {
+// ==========================================
+// MAGIA DE RED: SINCRONIZAR CON LOS ESP32 VÍA WIFI (JSON POST)
+// ¡AQUÍ ESTÁ LA FUNCIÓN! Ahora está declarada al principio, antes de usarla.
+// ==========================================
+// ==========================================
+// MAGIA DE RED: SINCRONIZAR CON LOS ESP32 VÍA WIFI (JSON POST)
+// ==========================================
+window.sincronizarMaquetaFisica = function() {
+    $.get(`${API_URL}/maqueta/datos_sincronizacion`).done(function(pisos) {
+        
+        pisos.forEach(piso => {
+            if(!piso.DireccionIp) return; 
 
+            let tipo = parseInt(piso.TipoPiso);
+            let config = piso.Configuracion; 
+            let parts = config.split('%');
+            if(parts.length < 2) return;
+
+            let servosArr = parts[0].split(',').map(Number).slice(0, 7);
+            let payload = { tipo: tipo, servos: servosArr, leds: [], ledsRGB: [] };
+
+            // 3. Desglosar LEDs según el tipo de piso
+            if (tipo === 1) {
+                // LEDs normales (0 y 1)
+                payload.leds = parts[1].split('').map(Number).slice(0, 7);
+            } else if (tipo === 2) {
+                // NeoPixels (Separados por comas)
+                let hexArray = parts[1].split(','); // <--- CORRECCIÓN: Separamos usando la coma
+                let matrizRGB = [];
+                for (let i = 0; i < 7; i++) {
+                    let hex = hexArray[i] || "CCCCCC";
+                    hex = hex.replace('#', ''); // Por si acaso se coló un hashtag
+                    
+                    let r = parseInt(hex.substring(0, 2), 16) || 0;
+                    let g = parseInt(hex.substring(2, 4), 16) || 0;
+                    let b = parseInt(hex.substring(4, 6), 16) || 0;
+                    matrizRGB.push([r, g, b]);
+                }
+                payload.ledsRGB = matrizRGB;
+            }
+
+            // Subimos el tiempo de espera a 8 Segundos
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 8000); 
+
+            fetch(`http://${piso.DireccionIp}/config`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal 
+            })
+            .then(response => {
+                if(!response.ok) throw new Error("El servidor ESP32 rechazó la petición con código: " + response.status);
+                return response.json();
+            })
+            .then(data => {
+                clearTimeout(timeoutId);
+                console.log(`[ÉXITO] Piso ${tipo} sincronizado con ESP32 (${piso.DireccionIp})`);
+            })
+            .catch(err => {
+                clearTimeout(timeoutId);
+                
+                // AQUÍ IMPRIMIMOS EL ERROR REAL
+                if (err.name === 'AbortError') {
+                    console.error(`[TIMEOUT] El ESP32 en ${piso.DireccionIp} tardó más de 8 segundos en responder.`);
+                } else if (err.message === 'Failed to fetch') {
+                    console.error(`[CORS/RED] Bloqueado por el navegador o el ESP32 en ${piso.DireccionIp} rechazó la conexión.`, err);
+                } else {
+                    console.error(`[ERROR DETALLADO - PISO ${tipo}]:`, err);
+                }
+                
+                console.warn(`[AVISO] No se pudo conectar al ESP32 del Piso ${tipo} en la IP ${piso.DireccionIp}.`);
+            });
+        });
+    }).fail(function() {
+        console.warn("[AVISO] Base de datos no respondió los datos de ESP32.");
+    });
+};
+// ==========================================
+// INICIO DE LA PÁGINA (AQUÍ EMPIEZA A EJECUTARSE TODO)
+// ==========================================
+$(document).ready(function() {
+    
+    // AHORA SÍ FUNCIONA PORQUE LA FUNCIÓN YA EXISTE ARRIBA
+    window.sincronizarMaquetaFisica();
+    
     cargarNombresMapa();
     
     // CARGAR PERSONAL EN SEGUNDO PLANO
@@ -30,10 +114,10 @@ $(document).ready(function() {
     }
 
     // ==========================================
-    // 1. CARGAR TABLA Y DIBUJAR MINIATURAS
+    // 1. CARGAR TABLA, DIBUJAR MINIATURAS Y ESTADOS
     // ==========================================
-    function cargarListaInactivos(tipo) {
-        $.get(`${API_URL}/edificios_inactivos/${tipo}`).done(function(data) {
+    function cargarListaConfiguraciones(tipo) {
+        $.get(`${API_URL}/edificios_configuraciones/${tipo}`).done(function(data) {
             let tbody = $('#lista-inactivos-body');
             tbody.empty();
             
@@ -56,16 +140,23 @@ $(document).ready(function() {
                 }
                 pisosHtml += '</div>';
 
-                tbody.append(`<tr>
-                    <td style="padding:15px;">
-                        <b>${ed.edificio_nombre}</b>
+                let isSelected = ed.Seleccionado == 1;
+                let bgStyle = isSelected ? 'background-color: #e8f5e9; border-left: 6px solid #28a745;' : 'background-color: white; border-left: 6px solid transparent;';
+                
+                let btnSeleccionar = isSelected
+                    ? `<span style="background: #28a745; color: white; padding: 4px 10px; border-radius: 4px; font-size: 0.85em; font-weight: bold; display: inline-block; margin-bottom: 5px;">★ ACTIVA</span>`
+                    : `<button class="btn-seleccionar-config" data-id="${ed.IdEdificio}" data-tipo="${tipo}" style="background:#ff9500; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em; font-weight: bold; margin-bottom: 5px;">Activar</button>`;
+
+                tbody.append(`<tr style="${bgStyle}">
+                    <td style="padding:15px; border-bottom: 1px solid #eee;">
+                        <b>${ed.edificio_nombre}</b> <br> ${btnSeleccionar}
                         <div style="margin-top: 10px; display: flex; gap: 8px;">
                             <button class="btn-editar-nombre" data-id="${ed.IdEdificio}" data-nombre="${ed.edificio_nombre}" style="background:#007AFF; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em;">Editar</button>
                             <button class="btn-eliminar-config" data-id="${ed.IdEdificio}" style="background:#FF3B30; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em;">Eliminar</button>
                         </div>
                     </td>
-                    <td style="padding:15px; font-size:0.9em;">${ed.areas_info || '<span style="color:#888;">Sin áreas asignadas</span>'}</td>
-                    <td style="padding:15px; text-align:center;">${pisosHtml}</td>
+                    <td style="padding:15px; font-size:0.9em; border-bottom: 1px solid #eee;">${ed.areas_info || '<span style="color:#888;">Sin áreas asignadas</span>'}</td>
+                    <td style="padding:15px; text-align:center; border-bottom: 1px solid #eee;">${pisosHtml}</td>
                 </tr>`);
 
                 if(ed.pisos_info) {
@@ -133,7 +224,7 @@ $(document).ready(function() {
             for(let i = 1; i <= 7; i++) {
                 let root = find(i);
                 if(!map[root]) map[root] = [];
-                map[root].push(i);
+                map[root].push(i + 8); 
             }
             grupos = Object.values(map);
         } else {
@@ -150,7 +241,6 @@ $(document).ready(function() {
             grupos.push(g);
         }
 
-        // Leer los nombres previamente guardados en la BD
         let mapaNombres = {};
         if(rawAreasStr) {
             rawAreasStr.split('|||').forEach(area => {
@@ -163,7 +253,6 @@ $(document).ready(function() {
             });
         }
 
-        // Reseteo visual
         $grid.find('.room-btn:not(.pasillo-static)').css({'box-shadow': '', 'background-color': '#ccc', 'text-shadow': 'none'}).text('');
 
         grupos.forEach((grupo) => {
@@ -171,10 +260,11 @@ $(document).ready(function() {
             let minId = Math.min(...grupo);
             
             if (tipoPiso == "2") {
-                if (minId === 1) color = '#FF3B30'; else if (minId === 2) color = '#34C759';
-                else if (minId === 3) color = '#007AFF'; else if (minId === 4) color = '#FF9500';
-                else if (minId === 5) color = '#AF52DE'; else if (minId === 6) color = '#00C7BE';
-                else if (minId === 7) color = '#FFCC00'; 
+                let realMinId = minId - 8; 
+                if (realMinId === 1) color = '#FF3B30'; else if (realMinId === 2) color = '#34C759';
+                else if (realMinId === 3) color = '#007AFF'; else if (realMinId === 4) color = '#FF9500';
+                else if (realMinId === 5) color = '#AF52DE'; else if (realMinId === 6) color = '#00C7BE';
+                else if (realMinId === 7) color = '#FFCC00'; 
             } else {
                 if (minId === 1) color = '#FF3B30'; else if (minId === 2) color = '#34C759';
                 else if (minId === 3) color = '#007AFF'; else if (minId === 5) color = '#AF52DE';
@@ -182,12 +272,11 @@ $(document).ready(function() {
                 else if (minId === 8) color = '#FF2D55';
             }
 
-            // Buscar si este grupo tiene nombre asignado
             let keyGrupo = grupo.slice().sort().join(',');
             let nombreAsignado = mapaNombres[keyGrupo] || "";
 
             grupo.forEach(id => {
-                let btnSelector = tipoPiso == "2" ? `#btn2-${id}` : `#btn-${id}`;
+                let btnSelector = tipoPiso == "2" ? `#btn2-${id - 8}` : `#btn-${id}`;
                 let $btn = $grid.find(btnSelector);
                 let isEditor = $grid.attr('id') === 'maqueta-activa-editor';
 
@@ -195,7 +284,6 @@ $(document).ready(function() {
                     $btn.css('background-color', color);
                     if (grupo.length > 1) $btn.css('box-shadow', `0 0 15px ${color}`);
                     
-                    // Renderizar nombre si existe
                     if(nombreAsignado) {
                         $btn.text(nombreAsignado).css({
                             'color': '#ffffff',
@@ -218,15 +306,43 @@ $(document).ready(function() {
     }
 
     // ==========================================
-    // 3. EVENTOS: ABRIR MODAL, EDITAR Y GUARDAR
+    // 3. EVENTOS PRINCIPALES
     // ==========================================
     $('#shape-ed-e').off('click').on('click', function() {
         $('#nuevo-nombre-config').val(''); 
-        cargarListaInactivos(2); 
+        cargarListaConfiguraciones(2); 
         $('#modal-edificios-inactivos').fadeIn();
     });
 
     $('#cerrar-modal-inactivos').on('click', () => $('#modal-edificios-inactivos').fadeOut());
+
+    // BOTÓN ACTIVAR CONFIGURACIÓN
+    $(document).on('click', '.btn-seleccionar-config', function() {
+        let idEdificio = $(this).data('id');
+        let tipoEdificio = $(this).data('tipo');
+        let btn = $(this);
+
+        btn.prop('disabled', true).text('Activando...');
+
+        $.post(`${API_URL}/edificio/seleccionar`, {
+            id_edificio: idEdificio,
+            tipo_edificio: tipoEdificio
+        })
+        .done(function(res) {
+            if(res.success) {
+                cargarListaConfiguraciones(tipoEdificio);
+                cargarNombresMapa(); 
+                window.sincronizarMaquetaFisica(); // Sincroniza
+            } else {
+                alert("Error al seleccionar: " + res.error);
+                btn.prop('disabled', false).text('Activar');
+            }
+        })
+        .fail(function() {
+            alert("Error de conexión.");
+            btn.prop('disabled', false).text('Activar');
+        });
+    });
 
     $('#btn-crear-config').on('click', function() {
         let nombre = $('#nuevo-nombre-config').val().trim();
@@ -239,7 +355,8 @@ $(document).ready(function() {
             .done(function(res) {
                 if(res.success) {
                     $('#nuevo-nombre-config').val(''); 
-                    cargarListaInactivos(2); 
+                    cargarListaConfiguraciones(2); 
+                    window.sincronizarMaquetaFisica();
                 } else { alert("Error en base de datos: " + res.error); }
             })
             .fail(() => alert("Error de conexión al crear."))
@@ -259,7 +376,6 @@ $(document).ready(function() {
         window.currentRawAreas = rawAreas; 
         $('#titulo-editor-piso').text(`Editando Planta: ${nombre} - Piso ${tipo}`);
         
-        // Reset de UI del Modal
         $('#panel-asignacion-areas').hide();
         $('#lista-formularios-areas').empty();
         $('#btn-identificar-modal').show();
@@ -308,7 +424,6 @@ $(document).ready(function() {
             
             window.areasDetectadas = aplicarColores($maquetaInteractiva, tipo, currentServosArray, window.currentRawAreas);
             
-            // Si hacen un cambio, ocultamos el guardado para forzarlos a "Identificar" de nuevo
             $('#panel-asignacion-areas').slideUp();
             $('#btn-guardar-cambios-piso').hide();
             $('#btn-identificar-modal').show();
@@ -330,7 +445,10 @@ $(document).ready(function() {
                 nuevo_nombre: nuevoNombre.trim() 
             })
             .done(function(res) {
-                if(res.success) cargarListaInactivos(2); 
+                if(res.success) {
+                    cargarListaConfiguraciones(2);
+                    window.sincronizarMaquetaFisica();
+                } 
                 else alert("Error al renombrar: " + res.error);
             })
             .fail(() => alert("Error de conexión al intentar renombrar."));
@@ -346,7 +464,10 @@ $(document).ready(function() {
             
             $.post(`${API_URL}/edificio/eliminar_inactivo`, { id_edificio: idEdificio })
             .done(function(res) {
-                if(res.success) cargarListaInactivos(2); 
+                if(res.success) {
+                    cargarListaConfiguraciones(2);
+                    window.sincronizarMaquetaFisica();
+                }
                 else { alert("Error al eliminar: " + res.error); btn.prop('disabled', false).text('Eliminar'); }
             })
             .fail(function() { alert("Error de conexión."); btn.prop('disabled', false).text('Eliminar'); });
@@ -376,17 +497,18 @@ $(document).ready(function() {
         });
 
         window.areasDetectadas.forEach((grupo, index) => {
-            let btnSelector = window.edificioActualPiso == "2" ? `#btn2-${grupo[0]}` : `#btn-${grupo[0]}`;
+            let btnSelector = window.edificioActualPiso == "2" ? `#btn2-${grupo[0] - 8}` : `#btn-${grupo[0]}`;
             let $bloqueMaqueta = $('#maqueta-activa-editor').find(btnSelector);
             let colorFondo = $bloqueMaqueta.css('background-color') || '#ccc';
             
             let nombreActual = $bloqueMaqueta.text().trim();
+            let numAreaDefault = window.edificioActualPiso == "2" ? index + 9 : index + 1;
 
             let formHtml = `
                 <div class="tarjeta-area" style="background: white; padding: 15px; border-radius: 8px; border-left: 6px solid ${colorFondo}; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                     <h4 style="margin-top:0; font-size: 1em; color: #555;">Área formada por bloques: ${grupo.join(', ')}</h4>
                     
-                    <input type="text" class="input-nombre-area" data-index="${index}" placeholder="Ej. Laboratorio A" value="${nombreActual}"
+                    <input type="text" class="input-nombre-area" data-index="${index}" placeholder="Ej. Área ${numAreaDefault}" value="${nombreActual}"
                            style="width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
                     
                     <select class="select-personal-area" data-index="${index}" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
@@ -409,7 +531,7 @@ $(document).ready(function() {
         let tipoPiso = window.edificioActualPiso;
 
         grupo.forEach(idCuarto => {
-            let btnSelector = tipoPiso == "2" ? `#btn2-${idCuarto}` : `#btn-${idCuarto}`;
+            let btnSelector = tipoPiso == "2" ? `#btn2-${idCuarto - 8}` : `#btn-${idCuarto}`;
             $('#maqueta-activa-editor').find(btnSelector)
                 .text(texto)
                 .css({
@@ -470,7 +592,6 @@ $(document).ready(function() {
 
         let configuracionFinal = `${servosStr}%${ledsStr}`;
 
-        // Recolectar TODAS las áreas, sin importar si tienen responsable o no
         let areasParaGuardar = [];
         $('.tarjeta-area').each(function() {
             let id_personal = $(this).find('.select-personal-area').val(); 
@@ -478,11 +599,12 @@ $(document).ready(function() {
             let nombre = $(this).find('.input-nombre-area').val().trim();
             let cuadrantes = window.areasDetectadas[index].join(',');
 
-            if(nombre === "") nombre = `Área ${index + 1}`; 
+            let numAreaDefault = window.edificioActualPiso == "2" ? index + 9 : index + 1;
+            if(nombre === "") nombre = `Área ${numAreaDefault}`; 
 
             areasParaGuardar.push({
                 nombre: nombre,
-                id_personal: id_personal, // Si no se elige nada, va vacío y PHP lo maneja
+                id_personal: id_personal, 
                 cuadrantes: cuadrantes
             });
         });
@@ -499,7 +621,8 @@ $(document).ready(function() {
             if(res.success) {
                 alert("Configuración enviada al ESP32 y áreas guardadas exitosamente.");
                 $('#modal-editor-piso').hide();
-                cargarListaInactivos(2); 
+                window.sincronizarMaquetaFisica();
+                cargarListaConfiguraciones(2); 
             } else {
                 alert("Error al guardar: " + res.error);
             }
@@ -511,5 +634,4 @@ $(document).ready(function() {
             $btn.prop('disabled', false).text('Guardar y Confirmar');
         });
     });
-
 });
