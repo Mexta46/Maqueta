@@ -15,7 +15,8 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <a href="inicio.html" class="btn-volver-ytesa">&larr; Volver al Inicio</a>
             <h1 class="titulo-pagina-ytesa">Gestión de Áreas y Hardware</h1>
-            <div></div> </div>
+            <div></div> 
+        </div>
         
         <div class="campus-map-section" id="seccion-mapa-campus">
             <h2>Mapa Interactivo del ITESA</h2>
@@ -23,7 +24,6 @@
             
             <div class="campus-svg-container">
                 <svg viewBox="0 0 1000 800" class="mapa-svg">
-                    
                     <defs>
                         <filter id="sombra-arbol" x="-20%" y="-20%" width="140%" height="140%">
                             <feDropShadow dx="2" dy="3" stdDeviation="2" flood-color="#000" flood-opacity="0.4"/>
@@ -48,25 +48,23 @@
                         <circle cx="250" cy="520" r="14" />
                         <circle cx="300" cy="580" r="11" />
                         <circle cx="320" cy="480" r="13" />
-                        
                         <circle cx="450" cy="400" r="10" />
                         <circle cx="480" cy="410" r="12" />
                         <circle cx="420" cy="500" r="14" />
                         <circle cx="520" cy="480" r="11" />
-
                         <circle cx="450" cy="280" r="12" />
                         <circle cx="500" cy="260" r="10" />
                         <circle cx="320" cy="330" r="14" />
                     </g>
 
                     <g filter="url(#sombra-edificio)">
-                        <polygon points="190,120 250,140 210,290 150,270" class="edificio-shape inactivo"><title>Edificio F</title></polygon>
-                        <polygon points="300,50 400,80 380,120 280,90" class="edificio-shape inactivo"><title>Edificio G</title></polygon>
-                        <polygon points="360,240 400,250 380,310 340,300" class="edificio-shape inactivo"><title>Cafetería</title></polygon>
-                        <polygon points="140,350 280,380 260,480 120,450" class="edificio-shape inactivo"><title>Edificio B</title></polygon>
-                        <polygon points="410,390 560,420 530,520 380,490" class="edificio-shape inactivo"><title>Edificio C</title></polygon>
-                        <polygon points="560,560 680,590 650,730 530,700" class="edificio-shape inactivo"><title>Vinculación</title></polygon>
-                        <polygon points="710,300 930,330 880,620 660,590" class="edificio-shape inactivo polideportivo"><title>Polideportivo</title></polygon>
+                        <polygon points="190,120 250,140 210,290 150,270" class="edificio-shape en-desarrollo" id="shape-ed-f"><title>Edificio F</title></polygon>
+                        <polygon points="300,50 400,80 380,120 280,90" class="edificio-shape en-desarrollo" id="shape-ed-g"><title>Edificio G</title></polygon>
+                        <polygon points="360,240 400,250 380,310 340,300" class="edificio-shape en-desarrollo" id="shape-cafeteria"><title>Cafetería</title></polygon>
+                        <polygon points="140,350 280,380 260,480 120,450" class="edificio-shape en-desarrollo" id="shape-ed-b"><title>Edificio B</title></polygon>
+                        <polygon points="410,390 560,420 530,520 380,490" class="edificio-shape en-desarrollo" id="shape-ed-c"><title>Edificio C</title></polygon>
+                        <polygon points="560,560 680,590 650,730 530,700" class="edificio-shape en-desarrollo" id="shape-vinculacion"><title>Edificio D</title></polygon>
+                        <polygon points="710,300 930,330 880,620 660,590" class="edificio-shape en-desarrollo polideportivo" id="shape-polideportivo"><title>Polideportivo</title></polygon>
                     </g>
 
                     <g filter="url(#sombra-edificio)">
@@ -77,6 +75,15 @@
                             <title id="tooltip-ed-a">Edificio A</title>
                         </polygon>
                     </g>
+
+
+                    <text x="180" y="200" class="texto-edificio-pendiente">Edificio F</text>
+                    <text x="340" y="95" class="texto-edificio-pendiente">Edificio G</text>
+                    <text x="370" y="285" class="texto-edificio-pendiente">Cafetería</text>
+                    <text x="200" y="420" class="texto-edificio-pendiente">Edificio B</text>
+                    <text x="465" y="470" class="texto-edificio-pendiente">Edificio C</text>
+                    <text x="605" y="660" class="texto-edificio-pendiente">Edificio D</text>
+                    <text x="795" y="475" class="texto-edificio-pendiente">Polideportivo</text>
 
                     <text id="texto-ed-e" x="560" y="320" class="texto-edificio" pointer-events="none">Edificio E</text>
                     <text id="texto-ed-a" x="180" y="670" class="texto-edificio" pointer-events="none">Edificio A</text>
@@ -90,9 +97,11 @@
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <button id="btn-volver-mapa" class="btn-cancelar-ytesa">&larr; Volver al Mapa</button>
                     <h2 id="titulo-edificio-actual" class="titulo-edificio-ytesa">Configuración de Edificio</h2>
-                    <div></div> </div>
+                    <div></div> 
+                </div>
 
                 <div class="maqueta-container">
+                    
                     <div class="grid-container" id="maqueta-grid">
                         <div class="pared-estatica linea-superior"></div>
                         <div class="pared-estatica linea-inferior"></div>
@@ -146,50 +155,60 @@
                         </div>
                     </div>
 
-                    <div class="grid-container grid-edificio-a" id="maqueta-grid-a-p1" style="display:none;">
-                        <div class="room-btn" id="btn-a-1" style="grid-area: r1;"></div>
-                        <div class="room-btn" id="btn-a-2" style="grid-area: r2;"></div>
-                        <div class="room-btn pasillo-static" style="grid-area: pasillo;">Pasillo</div>
-                        
-                        <div class="room-btn" id="btn-a-3" style="grid-area: r3;"></div>
-                        <div class="room-btn" id="btn-a-4" style="grid-area: r4;"></div>
-                        <div class="room-btn" id="btn-a-5" style="grid-area: r5;"></div>
-                        <div class="room-btn" id="btn-a-6" style="grid-area: r6;"></div>
-                        
-                        <div class="room-btn" id="btn-a-7" style="grid-area: r7;"></div>
-                        <div class="room-btn" id="btn-a-8" style="grid-area: r8;"></div>
-                        <div class="room-btn" id="btn-a-9" style="grid-area: r9;"></div>
-                        <div class="room-btn" id="btn-a-10" style="grid-area: r10;"></div>
+                    <div class="grid-container grid-a-p1" id="maqueta-grid-a-p1" style="display:none;">
+                        <div class="muro-pasillo-arriba"></div>
+                        <div class="muro-pasillo-abajo"></div>
+                        <div class="muro-vert-arriba"></div>
+                        <div class="muro-vert-abajo"></div>
 
-                        <div class="wall wall-horizontal" data-id="p1" style="grid-area: d1;"></div>
-                        <div class="wall wall-horizontal" data-id="p2" style="grid-area: d2;"></div>
-                        <div class="wall bisagra-arriba" data-id="p3" style="grid-area: d3;"></div>
-                        <div class="wall bisagra-arriba" data-id="p4" style="grid-area: d4;"></div>
-                        <div class="wall bisagra-arriba" data-id="p5" style="grid-area: d5;"></div>
-                        <div class="wall bisagra-abajo" data-id="p6" style="grid-area: d6;"></div>
-                        <div class="wall bisagra-abajo" data-id="p7" style="grid-area: d7;"></div>
-                        <div class="wall bisagra-abajo" data-id="p8" style="grid-area: d8;"></div>
+                        <div class="wall wall-horizontal puerta-a1-1" data-id="p1"><span class="wall-number-h">1</span></div>
+                        <div class="wall wall-horizontal puerta-a1-2" data-id="p2"><span class="wall-number-h">2</span></div>
+                        <div class="wall bisagra-arriba puerta-a1-3" data-id="p3"><span class="wall-number">3</span></div>
+                        <div class="wall bisagra-arriba puerta-a1-4" data-id="p4"><span class="wall-number">4</span></div>
+                        <div class="wall bisagra-arriba puerta-a1-5" data-id="p5"><span class="wall-number">5</span></div>
+                        <div class="wall bisagra-abajo puerta-a1-6" data-id="p6"><span class="wall-number">6</span></div>
+                        <div class="wall bisagra-abajo puerta-a1-7" data-id="p7"><span class="wall-number">7</span></div>
+                        <div class="wall bisagra-abajo puerta-a1-8" data-id="p8"><span class="wall-number">8</span></div>
+
+                        <div class="room-btn area-span-2" id="btn-a-1"></div>
+                        <div class="room-btn area-span-2" id="btn-a-3"></div>
+                        <div class="room-btn area-span-2" id="btn-a-4"></div>
+                        <div class="room-btn area-span-2" id="btn-a-5"></div>
+                        <div class="room-btn area-span-2" id="btn-a-6"></div>
+
+                        <div class="room-btn area-span-10 pasillo-static">Pasillo</div>
+
+                        <div class="room-btn area-span-2" id="btn-a-2"></div>
+                        <div class="room-btn area-span-2" id="btn-a-7"></div>
+                        <div class="room-btn area-span-2" id="btn-a-8"></div>
+                        <div class="room-btn area-span-2" id="btn-a-9"></div>
+                        <div class="room-btn area-span-2" id="btn-a-10"></div>
                     </div>
 
-                    <div class="grid-container grid-edificio-a" id="maqueta-grid-a-p2" style="display:none;">
-                        <div class="room-btn" id="btn-a2-1" style="grid-area: r1;"></div>
-                        <div class="room-btn" id="btn-a2-2" style="grid-area: r2;"></div>
-                        <div class="room-btn pasillo-static" style="grid-area: pasillo;">Pasillo</div>
-                        
-                        <div class="room-btn" id="btn-a2-3" style="grid-area: r3;"></div>
-                        <div class="room-btn" id="btn-a2-4" style="grid-area: r4;"></div>
-                        <div class="room-btn" id="btn-a2-5" style="grid-area: r5;"></div>
-                        
-                        <div class="room-btn" id="btn-a2-6" style="grid-area: r6;"></div>
-                        <div class="room-btn" id="btn-a2-7" style="grid-area: r7;"></div>
-                        <div class="room-btn" id="btn-a2-8" style="grid-area: r8;"></div>
+                    <div class="grid-container grid-a-p2" id="maqueta-grid-a-p2" style="display:none;">
+                        <div class="muro-pasillo-arriba"></div>
+                        <div class="muro-pasillo-abajo"></div>
+                        <div class="muro-vert-arriba"></div>
+                        <div class="muro-vert-abajo"></div>
 
-                        <div class="wall wall-horizontal" data-id="p1" style="grid-area: d1;"></div>
-                        <div class="wall wall-horizontal" data-id="p2" style="grid-area: d2;"></div>
-                        <div class="wall bisagra-arriba" data-id="p3" style="grid-area: d3;"></div>
-                        <div class="wall bisagra-arriba" data-id="p4" style="grid-area: d4;"></div>
-                        <div class="wall bisagra-abajo" data-id="p5" style="grid-area: d5;"></div>
-                        <div class="wall bisagra-abajo" data-id="p6" style="grid-area: d6;"></div>
+                        <div class="wall wall-horizontal puerta-a2-1" data-id="p1"><span class="wall-number-h">1</span></div>
+                        <div class="wall wall-horizontal puerta-a2-2" data-id="p2"><span class="wall-number-h">2</span></div>
+                        <div class="wall bisagra-arriba puerta-a2-3" data-id="p3"><span class="wall-number">3</span></div>
+                        <div class="wall bisagra-arriba puerta-a2-4" data-id="p4"><span class="wall-number">4</span></div>
+                        <div class="wall bisagra-abajo puerta-a2-5" data-id="p5"><span class="wall-number">5</span></div>
+                        <div class="wall bisagra-abajo puerta-a2-6" data-id="p6"><span class="wall-number">6</span></div>
+
+                        <div class="room-btn area-span-3" id="btn-a2-1"></div>
+                        <div class="room-btn area-span-3" id="btn-a2-3"></div>
+                        <div class="room-btn area-span-3" id="btn-a2-4"></div>
+                        <div class="room-btn area-span-3" id="btn-a2-5"></div>
+
+                        <div class="room-btn area-span-12 pasillo-static">Pasillo</div>
+
+                        <div class="room-btn area-span-3" id="btn-a2-2"></div>
+                        <div class="room-btn area-span-3" id="btn-a2-6"></div>
+                        <div class="room-btn area-span-3" id="btn-a2-7"></div>
+                        <div class="room-btn area-span-3" id="btn-a2-8"></div>
                     </div>
                 </div>
 
@@ -202,66 +221,72 @@
     </div>
 
     <div id="modal-edificios-inactivos" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6);">
-            <div style="background-color: #fff; margin: 5% auto; padding: 30px; border-radius: 12px; width: 90%; max-width: 800px; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
-                <span id="cerrar-modal-inactivos" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer; color: #7f8c8d;">&times;</span>
-                
-                <h2 style="color: #1a472a; margin-bottom: 25px; border-bottom: 2px solid #e9ecef; padding-bottom: 10px;">Gestión de Configuraciones</h2>
-                
-                <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
-                    <h3 style="color: #1a472a; margin-top: 0; margin-bottom: 15px; font-size: 1.1em;">+ Agregar Nueva Configuración</h3>
-                    <div style="display: flex; gap: 15px;">
-                        <input type="text" id="nuevo-nombre-config" placeholder="Ej: Distribución Semestre B, Evento Especial..." style="flex: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 1em;">
-                        <button id="btn-crear-config" style="background-color: #1a472a; color: white; border: none; padding: 10px 25px; border-radius: 4px; cursor: pointer; font-size: 1em; font-weight: bold; transition: 0.3s; white-space: nowrap;">Crear Edificio y Pisos</button>
-                    </div>
-                </div>
-
-                <p style="color: #6c757d; margin-bottom: 15px; font-size: 0.95em;">Selecciona una configuración de la lista para editarla o activarla.</p>
-                
-                <div style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px;">
-                    <table style="width: 100%; border-collapse: collapse; text-align: left; background: white;">
-                        <thead style="background-color: #1a472a; color: white; position: sticky; top: 0;">
-                            <tr>
-                                <th style="padding: 15px; width: 35%; border-right: 1px solid #2d5a27;">Nombre de Configuración</th>
-                                <th style="padding: 15px; width: 45%; border-right: 1px solid #2d5a27;">Áreas y Personal Asignado</th>
-                                <th style="padding: 15px; width: 20%; text-align: center;">Maquetas</th>
-                            </tr>
-                        </thead>
-                        <tbody id="lista-inactivos-body">
-                            </tbody>
-                    </table>
+        <div style="background-color: #fff; margin: 5% auto; padding: 30px; border-radius: 12px; width: 90%; max-width: 800px; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
+            <span id="cerrar-modal-inactivos" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer; color: #7f8c8d;">&times;</span>
+            <h2 style="color: #1a472a; margin-bottom: 25px; border-bottom: 2px solid #e9ecef; padding-bottom: 10px;">Gestión de Configuraciones</h2>
+            
+            <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
+                <h3 style="color: #1a472a; margin-top: 0; margin-bottom: 15px; font-size: 1.1em;">+ Agregar Nueva Configuración</h3>
+                <div style="display: flex; gap: 15px;">
+                    <input type="text" id="nuevo-nombre-config" placeholder="Ej: Distribución Semestre B, Evento Especial..." style="flex: 1; padding: 10px; border: 1px solid #ced4da; border-radius: 4px; font-size: 1em;">
+                    <button id="btn-crear-config" style="background-color: #1a472a; color: white; border: none; padding: 10px 25px; border-radius: 4px; cursor: pointer; font-size: 1em; font-weight: bold; transition: 0.3s; white-space: nowrap;">Crear Edificio y Pisos</button>
                 </div>
             </div>
-        </div>
 
-        <div id="modal-editor-piso" style="display:none; position: fixed; z-index: 1200; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); overflow-y: auto;">
-    <div style="background-color: #fff; margin: 2% auto; padding: 25px; border-radius: 12px; width: 95%; max-width: 1000px; position: relative;">
-        <span id="cerrar-editor-piso" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer;">&times;</span>
-        <h2 id="titulo-editor-piso" style="color: #1a472a; margin-bottom: 20px;">Configurando Planta</h2>
-        
-        <div id="contenedor-maqueta-grande" style="min-height: 500px; display: flex; justify-content: center; align-items: center; background: #f1f1f1; border-radius: 8px;">
-        </div>
-
-        <div id="panel-asignacion-areas" style="display:none; margin-top: 25px; background: #f4f6f8; padding: 20px; border-radius: 10px; border: 1px solid #ced4da; text-align: left;">
-            <h3 style="color: #1a472a; margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 10px;">
-                📝 Nombra los espacios y asigna al personal
-            </h3>
-            <p style="color: #6c757d; font-size: 0.9em; margin-bottom: 20px;">
-                Escribe el nombre del área y observa cómo se actualiza directamente en el plano de arriba.
-            </p>
-            <div id="lista-formularios-areas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;">
-                </div>
-        </div>
-
-        <div style="text-align:center; margin-top:30px; display: flex; justify-content: center; gap: 20px;">
-            <button id="btn-identificar-modal" style="background:#007AFF; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Identificar Áreas</button>
-            <button id="btn-guardar-cambios-piso" style="display:none; background:#28a745; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Guardar y Confirmar</button>
-            <button onclick="$('#modal-editor-piso').hide()" style="background:#6c757d; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Cancelar</button>
+            <p style="color: #6c757d; margin-bottom: 15px; font-size: 0.95em;">Selecciona una configuración de la lista para editarla o activarla.</p>
+            <div style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px;">
+                <table style="width: 100%; border-collapse: collapse; text-align: left; background: white;">
+                    <thead style="background-color: #1a472a; color: white; position: sticky; top: 0;">
+                        <tr>
+                            <th style="padding: 15px; width: 35%; border-right: 1px solid #2d5a27;">Nombre de Configuración</th>
+                            <th style="padding: 15px; width: 45%; border-right: 1px solid #2d5a27;">Áreas y Personal Asignado</th>
+                            <th style="padding: 15px; width: 20%; text-align: center;">Maquetas</th>
+                        </tr>
+                    </thead>
+                    <tbody id="lista-inactivos-body"></tbody>
+                </table>
+            </div>
         </div>
     </div>
-</div>
+
+    <div id="modal-editor-piso" style="display:none; position: fixed; z-index: 1200; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.85); overflow-y: auto;">
+        <div style="background-color: #fff; margin: 2% auto; padding: 25px; border-radius: 12px; width: 95%; max-width: 1000px; position: relative;">
+            <span id="cerrar-editor-piso" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer;">&times;</span>
+            <h2 id="titulo-editor-piso" style="color: #1a472a; margin-bottom: 20px;">Configurando Planta</h2>
+            
+            <div id="contenedor-maqueta-grande" style="min-height: 500px; display: flex; justify-content: center; align-items: center; background: #f1f1f1; border-radius: 8px;"></div>
+
+            <div id="panel-asignacion-areas" style="display:none; margin-top: 25px; background: #f4f6f8; padding: 20px; border-radius: 10px; border: 1px solid #ced4da; text-align: left;">
+                <h3 style="color: #1a472a; margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 10px;">
+                    📝 Nombra los espacios y asigna al personal
+                </h3>
+                <p style="color: #6c757d; font-size: 0.9em; margin-bottom: 20px;">
+                    Escribe el nombre del área y observa cómo se actualiza directamente en el plano de arriba.
+                </p>
+                <div id="lista-formularios-areas" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 15px;"></div>
+            </div>
+
+            <div style="text-align:center; margin-top:30px; display: flex; justify-content: center; gap: 20px;">
+                <button id="btn-identificar-modal" style="background:#007AFF; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Identificar Áreas</button>
+                <button id="btn-guardar-cambios-piso" style="display:none; background:#28a745; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Guardar y Confirmar</button>
+                <button onclick="$('#modal-editor-piso').hide()" style="background:#6c757d; color:white; padding:15px 40px; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Cancelar</button>
+            </div>
+        </div>
+    </div>
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="js/maqueta.js"></script>
+
+    <div id="modal-edificio-no-disponible" style="display:none; position: fixed; z-index: 1400; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6);">
+        <div style="background: white; width: 90%; max-width: 430px; margin: 12% auto; padding: 28px; border-radius: 12px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.35); position: relative;">
+            <span id="cerrar-modal-no-disponible" style="position:absolute; right:18px; top:12px; font-size:28px; font-weight:bold; cursor:pointer; color:#6c757d;">&times;</span>
+            <h2 id="titulo-edificio-no-disponible" style="color:#1a472a; margin-bottom:15px;">Edificio no disponible</h2>
+            <p style="font-size:1.05em; color:#555; margin-bottom:0;">
+                Este edificio no está disponible para su configuración y aún se está trabajando en ello.
+            </p>
+        </div>
+    </div>
+
 </body>
 </html>
