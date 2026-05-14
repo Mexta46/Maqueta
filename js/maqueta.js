@@ -5,13 +5,25 @@ window.edificioActualIdPiso = null;
 window.areasDetectadas = [];
 window.listaPersonal = []; 
 window.currentRawAreas = ""; 
+window.currentRawPersonal = ""; 
+window.modalEdificioActivo = null;
+window.ultimoPisosSincronizacion = [];
 window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0, p8: 0 } };
 window.tipoEdificioActivo = 2; // 2 = Edificio E, 1 = Edificio A
 
-window.sincronizarMaquetaFisica = function() {
-    $.get(`${API_URL}/maqueta/datos_sincronizacion`).done(function(pisos) {
-        pisos.forEach(piso => {
+window.sincronizarMaquetaFisica = function(opciones = {}) {
+    const tipoEdificioFiltro = opciones.tipoEdificio ?? null;
+    const lucesActivas = opciones.luces === true;
+
+    return $.get(`${API_URL}/maqueta/datos_sincronizacion`).done(function(pisos) {
+        window.ultimoPisosSincronizacion = pisos || [];
+
+        (pisos || []).forEach(piso => {
             if(!piso.DireccionIp) return; 
+
+            if (tipoEdificioFiltro !== null && parseInt(piso.TipoEdificio) !== parseInt(tipoEdificioFiltro)) {
+                return;
+            }
 
             let tipo = parseInt(piso.TipoPiso);
             let config = piso.Configuracion; 
@@ -19,20 +31,23 @@ window.sincronizarMaquetaFisica = function() {
             if(parts.length < 2) return;
 
             let servosArr = parts[0].split(',').map(Number);
-            let payload = { tipo: tipo, servos: servosArr, leds: [], ledsRGB: [] };
+            let payload = { tipo: tipo, servos: servosArr, leds: [], ledsRGB: [], lights: lucesActivas };
             let isNeopixel = parts[1].includes(',');
 
             if (!isNeopixel) { 
-                payload.leds = parts[1].split('').map(Number);
+                let ledsOriginales = parts[1].split('').map(Number);
+                payload.leds = lucesActivas ? ledsOriginales : ledsOriginales.map(() => 0);
             } else { 
                 let hexArray = parts[1].split(',');
                 let matrizRGB = [];
                 for (let i = 0; i < hexArray.length; i++) {
                     let hex = hexArray[i] || "CCCCCC";
                     hex = hex.replace('#', '');
-                    let r = parseInt(hex.substring(0, 2), 16) || 0;
-                    let g = parseInt(hex.substring(2, 4), 16) || 0;
-                    let b = parseInt(hex.substring(4, 6), 16) || 0;
+
+                    let r = lucesActivas ? (parseInt(hex.substring(0, 2), 16) || 0) : 0;
+                    let g = lucesActivas ? (parseInt(hex.substring(2, 4), 16) || 0) : 0;
+                    let b = lucesActivas ? (parseInt(hex.substring(4, 6), 16) || 0) : 0;
+
                     matrizRGB.push([r, g, b]);
                 }
                 payload.ledsRGB = matrizRGB;
@@ -57,33 +72,94 @@ window.sincronizarMaquetaFisica = function() {
     });
 };
 
+window.cambiarLucesEdificio = function(tipoEdificio, activo) {
+    return $.get(`${API_URL}/maqueta/datos_sincronizacion`).done(function(pisos) {
+        window.ultimoPisosSincronizacion = pisos || [];
+
+        (pisos || []).forEach(piso => {
+            if(!piso.DireccionIp) return;
+            if(parseInt(piso.TipoEdificio) !== parseInt(tipoEdificio)) return;
+
+            fetch(`http://${piso.DireccionIp}/luces`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ activo: !!activo })
+            }).catch(() => {});
+        });
+    });
+};
+
+window.apagarLucesEdificioActivo = function() {
+    if (window.modalEdificioActivo !== null) {
+        window.cambiarLucesEdificio(window.modalEdificioActivo, false);
+        window.modalEdificioActivo = null;
+    }
+};
+
+window.addEventListener('pagehide', function() {
+    const pisos = window.ultimoPisosSincronizacion || [];
+    const tipoActivo = window.modalEdificioActivo;
+
+    if (tipoActivo === null) return;
+
+    pisos.forEach(piso => {
+        if(!piso.DireccionIp) return;
+        if(parseInt(piso.TipoEdificio) !== parseInt(tipoActivo)) return;
+
+        const payload = JSON.stringify({ activo: false });
+
+        try {
+            navigator.sendBeacon(
+                `http://${piso.DireccionIp}/luces`,
+                new Blob([payload], { type: 'application/json' })
+            );
+        } catch(e) {
+            try {
+                fetch(`http://${piso.DireccionIp}/luces`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: payload,
+                    keepalive: true
+                });
+            } catch(err) {}
+        }
+    });
+});;
+
 $(document).ready(function() {
-    window.sincronizarMaquetaFisica();
+    window.sincronizarMaquetaFisica({ luces: false });
     cargarNombresMapa();
     
     $.get(`${API_URL}/obtener-personal`).done(function(data) { window.listaPersonal = data || []; });
 
     function cargarNombresMapa() {
-        $.get(`${API_URL}/mapa/nombres_activos`).done(function(data) {
+        /*$.get(`${API_URL}/mapa/nombres_activos`).done(function(data) {
             if(data.nombre_edificio_e) { $('#texto-ed-e').text(data.nombre_edificio_e); $('#shape-ed-e title').text(data.nombre_edificio_e); }
             if(data.nombre_edificio_a) { $('#texto-ed-a').text(data.nombre_edificio_a); $('#shape-ed-a title').text(data.nombre_edificio_a); }
-        });
+        });*/
     }
 
     function cargarListaConfiguraciones(tipo) {
         $.get(`${API_URL}/edificios_configuraciones/${tipo}`).done(function(data) {
             let tbody = $('#lista-inactivos-body');
             tbody.empty();
-            
+
             data.forEach(ed => {
                 let pisosHtml = '<div style="display:flex; gap:15px; justify-content:center;">';
+                let rawPersonalInfo = ed.raw_personal_info || '';
+
                 if(ed.pisos_info) {
                     ed.pisos_info.split('||').forEach(pStr => {
-                        let [idPiso, tipoPiso, config] = pStr.split(':');
+                        let pisoParts = pStr.split(':');
+
+                        let idPiso = pisoParts[0];
+                        let tipoPiso = pisoParts[1];
+                        let config = pisoParts[2];
+
                         let rawAreasInfo = ed.raw_areas_info || '';
-                        
+
                         pisosHtml += `
-                        <div class="piso-btn-trigger" data-idpiso="${idPiso}" data-tipo="${tipoPiso}" data-config="${config}" data-rawareas="${rawAreasInfo}"
+                        <div class="piso-btn-trigger" data-idpiso="${idPiso}" data-tipo="${tipoPiso}" data-config="${config}" data-rawareas="${rawAreasInfo}" data-rawpersonal="${rawPersonalInfo}"
                              style="cursor:pointer; border:2px solid #ced4da; border-radius:8px; background:#fff; width:134px; transition:0.3s; overflow:hidden;">
                             <div style="font-size:12px; font-weight:bold; background:#1a472a; color:white; padding:4px; text-align:center;">PISO ${tipoPiso}</div>
                             <div style="padding: 5px; background: #f8f9fa;">
@@ -92,30 +168,50 @@ $(document).ready(function() {
                         </div>`;
                     });
                 }
+
                 pisosHtml += '</div>';
 
                 let isSelected = ed.Seleccionado == 1;
-                let bgStyle = isSelected ? 'background-color: #e8f5e9; border-left: 6px solid #28a745;' : 'background-color: white; border-left: 6px solid transparent;';
-                
+
+                let bgStyle = isSelected 
+                    ? 'background-color: #e8f5e9; border-left: 6px solid #28a745;' 
+                    : 'background-color: white; border-left: 6px solid transparent;';
+
                 let btnSeleccionar = isSelected
                     ? `<span style="background: #28a745; color: white; padding: 4px 10px; border-radius: 4px; font-size: 0.85em; font-weight: bold; display: inline-block; margin-bottom: 5px;">★ ACTIVA</span>`
                     : `<button class="btn-seleccionar-config" data-id="${ed.IdEdificio}" data-tipo="${tipo}" style="background:#ff9500; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em; font-weight: bold; margin-bottom: 5px;">Activar</button>`;
 
-                tbody.append(`<tr style="${bgStyle}">
-                    <td style="padding:15px; border-bottom: 1px solid #eee;">
-                        <b>${ed.edificio_nombre}</b> <br> ${btnSeleccionar}
-                        <div style="margin-top: 10px; display: flex; gap: 8px;">
-                            <button class="btn-editar-nombre" data-id="${ed.IdEdificio}" data-nombre="${ed.edificio_nombre}" style="background:#007AFF; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em;">Editar</button>
-                            <button class="btn-eliminar-config" data-id="${ed.IdEdificio}" style="background:#FF3B30; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em;">Eliminar</button>
-                        </div>
-                    </td>
-                    <td style="padding:15px; font-size:0.9em; border-bottom: 1px solid #eee;">${ed.areas_info || '<span style="color:#888;">Sin áreas asignadas</span>'}</td>
-                    <td style="padding:15px; text-align:center; border-bottom: 1px solid #eee;">${pisosHtml}</td>
-                </tr>`);
+                tbody.append(`
+                    <tr style="${bgStyle}">
+                        <td style="padding:15px; border-bottom: 1px solid #eee;">
+                            <b>${ed.edificio_nombre}</b> 
+                            <br> 
+                            ${btnSeleccionar}
+
+                            <div style="margin-top: 10px; display: flex; gap: 8px;">
+                                <button class="btn-editar-nombre" data-id="${ed.IdEdificio}" data-nombre="${ed.edificio_nombre}" style="background:#007AFF; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em;">Editar</button>
+                                <button class="btn-eliminar-config" data-id="${ed.IdEdificio}" style="background:#FF3B30; color:white; border:none; padding:4px 10px; border-radius:4px; cursor:pointer; font-size:0.85em;">Eliminar</button>
+                            </div>
+                        </td>
+
+                        <td style="padding:15px; font-size:0.9em; border-bottom: 1px solid #eee;">
+                            ${ed.areas_info || '<span style="color:#888;">Sin áreas asignadas</span>'}
+                        </td>
+
+                        <td style="padding:15px; text-align:center; border-bottom: 1px solid #eee;">
+                            ${pisosHtml}
+                        </td>
+                    </tr>
+                `);
 
                 if(ed.pisos_info) {
                     ed.pisos_info.split('||').forEach(pStr => {
-                        let [idPiso, tipoPiso, config] = pStr.split(':');
+                        let pisoParts = pStr.split(':');
+
+                        let idPiso = pisoParts[0];
+                        let tipoPiso = pisoParts[1];
+                        let config = pisoParts[2];
+
                         renderizarMiniatura(`mini-cont-${idPiso}`, tipoPiso, config, ed.raw_areas_info || '');
                     });
                 }
@@ -303,20 +399,243 @@ $(document).ready(function() {
     }
 
     $('#shape-ed-e').off('click').on('click', function() {
+        if (window.modalEdificioActivo !== null && window.modalEdificioActivo !== 2) {
+            window.cambiarLucesEdificio(window.modalEdificioActivo, false);
+        }
+
         window.tipoEdificioActivo = 2;
+        window.modalEdificioActivo = 2;
+
         $('#nuevo-nombre-config').val(''); 
-        cargarListaConfiguraciones(2); 
+        cargarListaConfiguraciones(2);
+        cargarPanelEsp32(2);
         $('#modal-edificios-inactivos').fadeIn();
+
+        window.sincronizarMaquetaFisica({ tipoEdificio: 2, luces: true });
     });
 
     $('#shape-ed-a').off('click').on('click', function() {
+        if (window.modalEdificioActivo !== null && window.modalEdificioActivo !== 1) {
+            window.cambiarLucesEdificio(window.modalEdificioActivo, false);
+        }
+
         window.tipoEdificioActivo = 1;
+        window.modalEdificioActivo = 1;
+
         $('#nuevo-nombre-config').val(''); 
-        cargarListaConfiguraciones(1); 
+        cargarListaConfiguraciones(1);
+        cargarPanelEsp32(1);
         $('#modal-edificios-inactivos').fadeIn();
+
+        window.sincronizarMaquetaFisica({ tipoEdificio: 1, luces: true });
     });
 
-    $('#cerrar-modal-inactivos').on('click', () => $('#modal-edificios-inactivos').fadeOut());
+    $('#cerrar-modal-inactivos').on('click', function() {
+        window.apagarLucesEdificioActivo();
+        $('#modal-edificios-inactivos').fadeOut();
+    });
+
+    $('#modal-edificios-inactivos').on('click', function(e) {
+        if (e.target === this) {
+            window.apagarLucesEdificioActivo();
+            $('#modal-edificios-inactivos').fadeOut();
+        }
+    });
+
+
+    function esIpValida(ip) {
+        if (!ip) return true;
+
+        const regex = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
+        return regex.test(ip.trim());
+    }
+
+    function asegurarPanelEsp32() {
+        if ($('#panel-esp32-general').length) return;
+
+        const panelHtml = `
+            <div id="panel-esp32-general" class="panel-esp32-general">
+                <div class="panel-esp32-header">
+                    <div>
+                        <h3>Configuración general de ESP32</h3>
+                        <p>Estas direcciones IP son compartidas por todos los edificios o pisos que usen el mismo ESP32.</p>
+                    </div>
+
+                    <button id="btn-recargar-esp32" type="button">
+                        Recargar
+                    </button>
+                </div>
+
+                <div id="lista-esp32-general" class="lista-esp32-general">
+                    <p class="texto-cargando-esp32">Cargando ESP32...</p>
+                </div>
+            </div>
+        `;
+
+        $('#modal-edificios-inactivos > div').find('p').first().before(panelHtml);
+    }
+
+    function cargarPanelEsp32(tipoEdificio = window.tipoEdificioActivo) {
+        asegurarPanelEsp32();
+
+        const $lista = $('#lista-esp32-general');
+
+        let espPermitidos = [];
+        let nombreEdificio = '';
+
+        if (parseInt(tipoEdificio) === 1) {
+            espPermitidos = [1, 2];
+            nombreEdificio = 'Edificio A';
+        } else if (parseInt(tipoEdificio) === 2) {
+            espPermitidos = [3, 4];
+            nombreEdificio = 'Edificio E';
+        } else {
+            espPermitidos = [];
+            nombreEdificio = 'este edificio';
+        }
+
+        $('#panel-esp32-general .panel-esp32-header h3').text(`Configuración de ESP32 - ${nombreEdificio}`);
+        $('#panel-esp32-general .panel-esp32-header p').text(
+            `Aquí solo se muestran los ESP32 asignados a ${nombreEdificio}.`
+        );
+
+        $lista.html('<p class="texto-cargando-esp32">Cargando ESP32...</p>');
+
+        $.get(`${API_URL}/esp32/listar`)
+            .done(function(res) {
+                if (!res.success) {
+                    $lista.html('<p class="texto-error-esp32">No se pudieron cargar los ESP32.</p>');
+                    return;
+                }
+
+                if (!res.esp32 || res.esp32.length === 0) {
+                    $lista.html('<p class="texto-error-esp32">No hay ESP32 registrados.</p>');
+                    return;
+                }
+
+                const espFiltrados = res.esp32.filter(esp => {
+                    return espPermitidos.includes(parseInt(esp.IdEsp));
+                });
+
+                if (espFiltrados.length === 0) {
+                    $lista.html(`<p class="texto-error-esp32">No hay ESP32 registrados para ${nombreEdificio}.</p>`);
+                    return;
+                }
+
+                let html = '';
+                let contador = 0;
+
+                espFiltrados.forEach(esp => {
+                    contador++;
+                    const ipActual = esp.DireccionIp || '';
+
+                    html += `
+                        <div class="tarjeta-esp32-general">
+                            <div class="info-esp32-general">
+                                <strong>Piso ${contador}</strong>
+                                <span>IP actual registrada: ${ipActual ? ipActual : 'Sin IP registrada'}</span>
+                            </div>
+
+                            <div class="acciones-esp32-general">
+                                <input 
+                                    type="text" 
+                                    class="input-ip-general" 
+                                    data-idesp="${esp.IdEsp}"
+                                    data-ip-original="${ipActual}"
+                                    value="${ipActual}"
+                                    placeholder="Ej. 192.168.1.50"
+                                >
+
+                                <span class="estado-ip-general"></span>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                $lista.html(html);
+            })
+            .fail(function() {
+                $lista.html('<p class="texto-error-esp32">Error de conexión al cargar los ESP32.</p>');
+            });
+    }
+
+    function guardarIpGeneral($input) {
+        const idEsp = $input.data('idesp');
+        const direccionIp = $input.val().trim();
+        const ipOriginal = $input.data('ip-original') || '';
+        const $estado = $input.closest('.acciones-esp32-general').find('.estado-ip-general');
+        const $tarjeta = $input.closest('.tarjeta-esp32-general');
+
+        if (direccionIp === ipOriginal) {
+            $estado.text('');
+            return;
+        }
+
+        if (!esIpValida(direccionIp)) {
+            $estado.removeClass('guardando guardado').addClass('error').text('✕');
+            $input.css('border-color', '#dc3545');
+            return;
+        }
+
+        $input.css('border-color', '#b7c7bd');
+        $estado.removeClass('guardado error').addClass('guardando').text('…');
+
+        $.post(`${API_URL}/esp32/actualizar_ip`, {
+            id_esp: idEsp,
+            direccion_ip: direccionIp
+        })
+        .done(function(res) {
+            if (res.success) {
+                $input.data('ip-original', direccionIp);
+
+                $tarjeta.find('.info-esp32-general span').text(
+                    `IP actual registrada: ${direccionIp ? direccionIp : 'Sin IP registrada'}`
+                );
+
+                $estado.removeClass('guardando error').addClass('guardado').text('✓');
+
+                if (typeof window.sincronizarMaquetaFisica === 'function') {
+                    window.sincronizarMaquetaFisica();
+                }
+
+                setTimeout(() => {
+                    $estado.text('');
+                }, 1800);
+
+            } else {
+                $estado.removeClass('guardando guardado').addClass('error').text('✕');
+                alert('No se pudo guardar la IP: ' + (res.error || 'Error desconocido'));
+            }
+        })
+        .fail(function(xhr) {
+            $estado.removeClass('guardando guardado').addClass('error').text('✕');
+
+            let msg = xhr.responseJSON?.error || 'Error de conexión al guardar la IP.';
+            alert(msg);
+        });
+    }
+
+    let timerGuardarIpGeneral = null;
+
+    $(document).on('input', '.input-ip-general', function() {
+        const $input = $(this);
+
+        clearTimeout(timerGuardarIpGeneral);
+
+        timerGuardarIpGeneral = setTimeout(() => {
+            guardarIpGeneral($input);
+        }, 900);
+    });
+
+    $(document).on('blur', '.input-ip-general', function() {
+        clearTimeout(timerGuardarIpGeneral);
+        guardarIpGeneral($(this));
+    });
+
+    $(document).on('click', '#btn-recargar-esp32', function() {
+        cargarPanelEsp32(window.tipoEdificioActivo);
+    });
+
 
 
     $('.edificio-shape.en-desarrollo').off('click').on('click', function() {
@@ -369,9 +688,10 @@ $(document).ready(function() {
         const tipo = $(this).data('tipo');
         const config = $(this).data('config');
         const rawAreas = $(this).data('rawareas') || "";
+        const rawPersonal = $(this).data('rawpersonal') || "";
         const nombre = $(this).closest('tr').find('td:first').contents().filter(function () {return this.nodeType === 3;}).text().trim();
 
-        window.edificioActualIdPiso = idPiso; window.edificioActualPiso = tipo; window.currentRawAreas = rawAreas; 
+        window.edificioActualIdPiso = idPiso; window.edificioActualPiso = tipo; window.currentRawAreas = rawAreas; window.currentRawPersonal = rawPersonal; 
         $('#titulo-editor-piso').text(`Editando Planta: ${nombre} - Piso ${tipo}`);
         $('#panel-asignacion-areas').hide(); $('#lista-formularios-areas').empty(); $('#btn-identificar-modal').show(); $('#btn-guardar-cambios-piso').hide();
 
@@ -471,36 +791,168 @@ $(document).ready(function() {
         return match ? (hex(match[1]) + hex(match[2]) + hex(match[3])).toUpperCase() : "CCCCCC";
     }
 
+
+    function obtenerMapaPersonalAsignadoEdificio() {
+        let asignaciones = [];
+
+        if (!window.currentRawPersonal) return asignaciones;
+
+        String(window.currentRawPersonal).split('|||').forEach(item => {
+            let parts = item.split('::');
+            if (parts.length >= 3) {
+                let idPiso = parts[0];
+                let cuadrantes = parts[1];
+                let idPersonal = parts[2];
+
+                if (idPersonal && idPersonal !== '0' && idPersonal !== 'null') {
+                    asignaciones.push({
+                        idPiso: String(idPiso),
+                        cuadrantes: String(cuadrantes).split(',').sort().join(','),
+                        idPersonal: String(idPersonal)
+                    });
+                }
+            }
+        });
+
+        return asignaciones;
+    }
+
+    function obtenerPersonalGuardadoParaArea(idPiso, cuadrantes) {
+        let key = String(cuadrantes).split(',').sort().join(',');
+        let asignaciones = obtenerMapaPersonalAsignadoEdificio();
+
+        let encontrada = asignaciones.find(a => {
+            return String(a.idPiso) === String(idPiso) && a.cuadrantes === key;
+        });
+
+        return encontrada ? encontrada.idPersonal : "";
+    }
+
+    function obtenerPersonalBloqueadoPorOtrosPisos() {
+        let actual = String(window.edificioActualIdPiso);
+        let bloqueados = new Set();
+
+        obtenerMapaPersonalAsignadoEdificio().forEach(a => {
+            if (String(a.idPiso) !== actual) {
+                bloqueados.add(String(a.idPersonal));
+            }
+        });
+
+        return bloqueados;
+    }
+
+    function actualizarOpcionesPersonalDuplicado() {
+        let usadosEnFormulario = {};
+        let bloqueadosPorOtrosPisos = obtenerPersonalBloqueadoPorOtrosPisos();
+
+        $('.select-personal-area').each(function() {
+            let val = $(this).val();
+            if (val) {
+                usadosEnFormulario[val] = (usadosEnFormulario[val] || 0) + 1;
+            }
+        });
+
+        $('.select-personal-area').each(function() {
+            let $select = $(this);
+            let valorActual = $select.val();
+            let $tarjeta = $select.closest('.tarjeta-area');
+            let mensaje = "";
+
+            $select.find('option').each(function() {
+                let val = $(this).attr('value');
+
+                if (!val) {
+                    $(this).prop('disabled', false);
+                    return;
+                }
+
+                let bloqueado = false;
+
+                if (bloqueadosPorOtrosPisos.has(String(val)) && String(val) !== String(valorActual)) {
+                    bloqueado = true;
+                }
+
+                if (usadosEnFormulario[val] && usadosEnFormulario[val] > 0 && String(val) !== String(valorActual)) {
+                    bloqueado = true;
+                }
+
+                $(this).prop('disabled', bloqueado);
+            });
+
+            if (valorActual && bloqueadosPorOtrosPisos.has(String(valorActual))) {
+                mensaje = "Este personal ya está asignado en otro piso de este mismo edificio.";
+            } else if (valorActual && usadosEnFormulario[valorActual] > 1) {
+                mensaje = "Este personal ya fue seleccionado en otra área de este mismo piso.";
+            }
+
+            let $aviso = $tarjeta.find('.aviso-personal-duplicado');
+            if (mensaje) {
+                $aviso.text(mensaje).show();
+                $select.css('border-color', '#dc3545');
+            } else {
+                $aviso.hide().text('');
+                $select.css('border-color', '#ccc');
+            }
+        });
+    }
+
     $('#btn-identificar-modal').off('click').on('click', function() {
         if (!window.areasDetectadas || window.areasDetectadas.length === 0) return;
-        let $lista = $('#lista-formularios-areas'); $lista.empty();
-        let opcionesPersonal = '<option value="">Sin asignar / Seleccionar responsable...</option>';
-        window.listaPersonal.forEach(p => { opcionesPersonal += `<option value="${p.IdPersonal}">${p.Nombres} ${p.ApellidoPaterno}</option>`; });
+
+        let $lista = $('#lista-formularios-areas');
+        $lista.empty();
 
         window.areasDetectadas.forEach((grupo, index) => {
             let btnSelector = "";
-            if (window.tipoEdificioActivo === 1) { btnSelector = window.edificioActualPiso == "1" ? `#btn-a-${grupo[0]}` : `#btn-a2-${grupo[0]}`; } 
-            else { btnSelector = window.edificioActualPiso == "2" ? `#btn2-${grupo[0] - 8}` : `#btn-${grupo[0]}`; }
-            
+
+            if (window.tipoEdificioActivo === 1) {
+                btnSelector = window.edificioActualPiso == "1" ? `#btn-a-${grupo[0]}` : `#btn-a2-${grupo[0]}`;
+            } else {
+                btnSelector = window.edificioActualPiso == "2" ? `#btn2-${grupo[0] - 8}` : `#btn-${grupo[0]}`;
+            }
+
             let $bloqueMaqueta = $('#maqueta-activa-editor').find(btnSelector);
             let colorFondo = $bloqueMaqueta.css('background-color') || '#ccc';
             let nombreActual = $bloqueMaqueta.text().trim();
             let numAreaDefault = index + 1;
-            if (window.tipoEdificioActivo !== 1 && window.edificioActualPiso == "2") { numAreaDefault = index + 9; }
+
+            if (window.tipoEdificioActivo !== 1 && window.edificioActualPiso == "2") {
+                numAreaDefault = index + 9;
+            }
+
+            let cuadrantesKey = grupo.slice().sort().join(',');
+            let personalGuardado = obtenerPersonalGuardadoParaArea(window.edificioActualIdPiso, cuadrantesKey);
+
+            let opcionesPersonal = '<option value="">Sin asignar / Seleccionar responsable...</option>';
+
+            window.listaPersonal.forEach(p => {
+                let selected = String(p.IdPersonal) === String(personalGuardado) ? 'selected' : '';
+                opcionesPersonal += `<option value="${p.IdPersonal}" ${selected}>${p.Nombres} ${p.ApellidoPaterno}</option>`;
+            });
 
             let formHtml = `
-                <div class="tarjeta-area" style="background: white; padding: 15px; border-radius: 8px; border-left: 6px solid ${colorFondo}; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
+                <div class="tarjeta-area" style="background: white; padding: 15px; border-radius: 8px; border-left: 20px solid ${colorFondo}; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                     <h4 style="margin-top:0; font-size: 1em; color: #555;">Área formada por bloques: ${grupo.join(', ')}</h4>
+
                     <input type="text" class="input-nombre-area" data-index="${index}" placeholder="Ej. Área ${numAreaDefault}" value="${nombreActual}"
                            style="width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
+
                     <select class="select-personal-area" data-index="${index}" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
                         ${opcionesPersonal}
                     </select>
+
+                    <div class="aviso-personal-duplicado"></div>
                 </div>
             `;
+
             $lista.append(formHtml);
         });
-        $('#panel-asignacion-areas').slideDown(); $(this).hide(); $('#btn-guardar-cambios-piso').show(); 
+
+        actualizarOpcionesPersonalDuplicado();
+
+        $('#panel-asignacion-areas').slideDown();
+        $(this).hide();
+        $('#btn-guardar-cambios-piso').show(); 
     });
 
     $(document).on('input', '.input-nombre-area', function() {
@@ -515,6 +967,11 @@ $(document).ready(function() {
             $('#maqueta-activa-editor').find(btnSelector)
                 .text(texto).css({ 'color': '#ffffff', 'font-family': 'Arial, sans-serif', 'font-size': '1.1em', 'font-weight': 'bold', 'text-shadow': '1px 1px 4px rgba(0,0,0,0.8), -1px -1px 4px rgba(0,0,0,0.8)', 'display': 'flex', 'align-items': 'center', 'justify-content': 'center', 'text-align': 'center', 'overflow': 'hidden', 'line-height': '1.2' });
         });
+    });
+
+
+    $(document).on('change', '.select-personal-area', function() {
+        actualizarOpcionesPersonalDuplicado();
     });
 
     $('#btn-guardar-cambios-piso').off('click').on('click', function() {
@@ -560,10 +1017,31 @@ $(document).ready(function() {
             areasParaGuardar.push({ nombre: nombre, id_personal: id_personal, cuadrantes: cuadrantes });
         });
         
+        let personalSeleccionado = areasParaGuardar
+            .map(a => a.id_personal)
+            .filter(v => v && v !== "0");
+
+        let duplicados = personalSeleccionado.filter((id, index) => personalSeleccionado.indexOf(id) !== index);
+
+        if (duplicados.length > 0) {
+            alert("No puedes asignar el mismo personal a más de un área dentro del mismo piso.");
+            actualizarOpcionesPersonalDuplicado();
+            return;
+        }
+
+        let bloqueadosPorOtrosPisos = obtenerPersonalBloqueadoPorOtrosPisos();
+        let repetidoEnOtroPiso = personalSeleccionado.find(id => bloqueadosPorOtrosPisos.has(String(id)));
+
+        if (repetidoEnOtroPiso) {
+            alert("Ese personal ya está asignado en otro piso de este mismo edificio. Selecciona otro responsable.");
+            actualizarOpcionesPersonalDuplicado();
+            return;
+        }
+
         let $btn = $(this); $btn.prop('disabled', true).text('Guardando...');
         $.post(`${API_URL}/piso/guardar_todo`, { id_piso: window.edificioActualIdPiso, configuracion: configuracionFinal, areas: areasParaGuardar })
         .done(function(res) {
-            if(res.success) { alert("Configuración enviada al ESP32 y áreas guardadas exitosamente."); $('#modal-editor-piso').hide(); window.sincronizarMaquetaFisica(); cargarListaConfiguraciones(window.tipoEdificioActivo); } 
+            if(res.success) { alert("Configuración enviada al ESP32 y áreas guardadas exitosamente."); $('#modal-editor-piso').hide(); window.sincronizarMaquetaFisica({ tipoEdificio: window.tipoEdificioActivo, luces: window.modalEdificioActivo === window.tipoEdificioActivo }); cargarListaConfiguraciones(window.tipoEdificioActivo); } 
             else { alert("Error al guardar: " + res.error); }
         }).fail(function() { alert("Error de red al intentar conectar con el servidor."); }).always(function() { $btn.prop('disabled', false).text('Guardar y Confirmar'); });
     });

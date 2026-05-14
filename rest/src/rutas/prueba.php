@@ -552,25 +552,56 @@ $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Respo
         $conexion = (ClaseConexion::singleton())->dbh;
         $tipo = (int)$args['tipo'];
         $conexion->exec("SET SESSION group_concat_max_len = 1000000");
-        
-        $query = "SELECT e.IdEdificio, e.Nombre as edificio_nombre, e.Seleccionado,
-                  GROUP_CONCAT(DISTINCT CONCAT(pi.IdPiso, ':', pi.TipoPiso, ':', pi.Configuracion) SEPARATOR '||') as pisos_info,
-                  GROUP_CONCAT(DISTINCT CONCAT(a.Nombre, '::', a.Cuadrantes) SEPARATOR '|||') as raw_areas_info,
-                  GROUP_CONCAT(DISTINCT CONCAT('<div style=\"border-left: 3px solid #1a472a; padding-left: 8px; margin-bottom:4px;\"><b>', a.Nombre, '</b> - ', COALESCE(CONCAT(p.Nombres, ' ', p.ApellidoPaterno), 'Sin asignar'), '</div>') SEPARATOR '') as areas_info
+
+        $query = "SELECT 
+                  e.IdEdificio, 
+                  e.Nombre as edificio_nombre, 
+                  e.Seleccionado,
+
+                  GROUP_CONCAT(
+                    DISTINCT CONCAT(pi.IdPiso, ':', pi.TipoPiso, ':', pi.Configuracion)
+                    SEPARATOR '||'
+                  ) as pisos_info,
+
+                  GROUP_CONCAT(
+                    DISTINCT CONCAT(a.Nombre, '::', a.Cuadrantes)
+                    SEPARATOR '|||'
+                  ) as raw_areas_info,
+
+                  GROUP_CONCAT(
+                    DISTINCT CONCAT(pi.IdPiso, '::', a.Cuadrantes, '::', COALESCE(a.IdPersonal, ''))
+                    SEPARATOR '|||'
+                  ) as raw_personal_info,
+
+                  GROUP_CONCAT(
+                    DISTINCT CONCAT(
+                        '<div style=\"border-left: 3px solid #1a472a; padding-left: 8px; margin-bottom:4px;\"><b>',
+                        a.Nombre,
+                        '</b> - ',
+                        COALESCE(CONCAT(p.Nombres, ' ', p.ApellidoPaterno), 'Sin asignar'),
+                        '</div>'
+                    )
+                    SEPARATOR ''
+                  ) as areas_info
+
                   FROM Edificio e 
                   LEFT JOIN Piso pi ON e.IdEdificio = pi.IdEdificio
                   LEFT JOIN Area a ON pi.IdPiso = a.IdPiso 
                   LEFT JOIN Personal p ON a.IdPersonal = p.IdPersonal
                   WHERE e.TipoEdificio = ? 
-                  GROUP BY e.IdEdificio ORDER BY e.Seleccionado DESC, e.Nombre ASC";
-        
+                  GROUP BY e.IdEdificio 
+                  ORDER BY e.Seleccionado DESC, e.Nombre ASC";
+
         $stmt = $conexion->prepare($query);
         $stmt->execute([$tipo]);
+
         return $response->withJson($stmt->fetchAll(PDO::FETCH_ASSOC));
+
     } catch (Exception $e) {
         return $response->withJson(['error' => $e->getMessage()], 500);
     }
 });
+        
 
 $app->post('/edificio/seleccionar', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
@@ -650,7 +681,7 @@ $app->post('/edificio/eliminar_inactivo', function (Request $request, Response $
 $app->post('/piso/guardar_todo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $params = $request->getParsedBody();
-    
+
     $id_piso = (int)($params['id_piso'] ?? 0);
     $configuracion = $params['configuracion'] ?? '';
     $areas = $params['areas'] ?? []; 
@@ -662,6 +693,59 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
     try {
         $conexion->beginTransaction();
 
+        $stmtInfoPiso = $conexion->prepare("SELECT IdEdificio FROM Piso WHERE IdPiso = ?");
+        $stmtInfoPiso->execute([$id_piso]);
+        $pisoActual = $stmtInfoPiso->fetch(PDO::FETCH_ASSOC);
+
+        if (!$pisoActual) {
+            $conexion->rollBack();
+            return $response->withJson(['success' => false, 'error' => 'Piso no encontrado'], 404);
+        }
+
+        $id_edificio = (int)$pisoActual['IdEdificio'];
+
+        $personalNuevo = [];
+        foreach ($areas as $area) {
+            if (!empty($area['id_personal'])) {
+                $personalNuevo[] = (int)$area['id_personal'];
+            }
+        }
+
+        if (count($personalNuevo) !== count(array_unique($personalNuevo))) {
+            $conexion->rollBack();
+            return $response->withJson([
+                'success' => false,
+                'error' => 'No puedes asignar el mismo personal a más de un área dentro del mismo piso.'
+            ], 400);
+        }
+
+        if (!empty($personalNuevo)) {
+            $placeholders = implode(',', array_fill(0, count($personalNuevo), '?'));
+
+            $sqlDuplicado = "SELECT 
+                                a.IdPersonal,
+                                CONCAT(p.Nombres, ' ', p.ApellidoPaterno) AS NombrePersonal
+                             FROM Area a
+                             INNER JOIN Piso pi ON a.IdPiso = pi.IdPiso
+                             LEFT JOIN Personal p ON a.IdPersonal = p.IdPersonal
+                             WHERE pi.IdEdificio = ?
+                             AND pi.IdPiso <> ?
+                             AND a.IdPersonal IN ($placeholders)
+                             LIMIT 1";
+
+            $stmtDup = $conexion->prepare($sqlDuplicado);
+            $stmtDup->execute(array_merge([$id_edificio, $id_piso], $personalNuevo));
+            $duplicado = $stmtDup->fetch(PDO::FETCH_ASSOC);
+
+            if ($duplicado) {
+                $conexion->rollBack();
+                return $response->withJson([
+                    'success' => false,
+                    'error' => 'El personal ' . ($duplicado['NombrePersonal'] ?? '') . ' ya está asignado en otro piso de este mismo edificio.'
+                ], 400);
+            }
+        }
+
         $stmtPiso = $conexion->prepare("UPDATE Piso SET Configuracion = ? WHERE IdPiso = ?");
         $stmtPiso->execute([$configuracion, $id_piso]);
 
@@ -670,8 +754,10 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
 
         if (!empty($areas)) {
             $stmtArea = $conexion->prepare("INSERT INTO Area (Nombre, IdPiso, IdPersonal, Cuadrantes, NoArea, Imagen) VALUES (?, ?, ?, ?, ?, '')");
+
             foreach ($areas as $index => $area) {
                 $id_personal = !empty($area['id_personal']) ? (int)$area['id_personal'] : null;
+
                 $stmtArea->execute([
                     $area['nombre'],
                     $id_piso,
@@ -681,29 +767,110 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
                 ]);
             }
         }
-        
+
         $conexion->commit();
         return $response->withJson(['success' => true]);
+
     } catch (Exception $e) {
-        $conexion->rollBack();
+        if(isset($conexion)) $conexion->rollBack();
         return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
+
+$app->get('/esp32/listar', function (Request $request, Response $response) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+
+        $stmt = $conexion->prepare("
+            SELECT 
+                IdEsp,
+                DireccionIp
+            FROM Esp32
+            ORDER BY IdEsp ASC
+        ");
+
+        $stmt->execute();
+
+        return $response->withJson([
+            'success' => true,
+            'esp32' => $stmt->fetchAll(PDO::FETCH_ASSOC)
+        ]);
+
+    } catch (Exception $e) {
+        return $response->withJson([
+            'success' => false,
+            'error' => $e->getMessage()
+        ], 500);
+    }
+});
+
+
+$app->post('/esp32/actualizar_ip', function (Request $request, Response $response) {
+    $conexion = (ClaseConexion::singleton())->dbh;
+    $params = $request->getParsedBody();
+
+    $id_esp = (int)($params['id_esp'] ?? 0);
+    $direccion_ip = trim($params['direccion_ip'] ?? '');
+
+    if (!$id_esp) {
+        return $response->withJson([
+            'success' => false,
+            'error' => 'ID de ESP32 no proporcionado'
+        ], 400);
+    }
+
+    if ($direccion_ip !== '' && !filter_var($direccion_ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+        return $response->withJson([
+            'success' => false,
+            'error' => 'La dirección IP no tiene un formato válido'
+        ], 400);
+    }
+
+    try {
+        $stmt = $conexion->prepare("
+            UPDATE Esp32 
+            SET DireccionIp = ? 
+            WHERE IdEsp = ?
+        ");
+
+        $stmt->execute([$direccion_ip, $id_esp]);
+
+        return $response->withJson([
+            'success' => true,
+            'direccion_ip' => $direccion_ip
+        ]);
+
+    } catch (Exception $e) {
+        return $response->withJson([
+            'success' => false,
+            'error' => $e->getMessage()
+        ], 500);
     }
 });
 
 $app->get('/maqueta/datos_sincronizacion', function (Request $request, Response $response) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
-        $query = "SELECT p.TipoPiso, p.Configuracion, esp.DireccionIp 
+        $query = "SELECT 
+                    e.TipoEdificio,
+                    p.IdPiso,
+                    p.IdEsp,
+                    p.TipoPiso,
+                    p.Configuracion,
+                    esp.DireccionIp 
                   FROM Piso p 
                   INNER JOIN Edificio e ON p.IdEdificio = e.IdEdificio 
                   INNER JOIN Esp32 esp ON p.IdEsp = esp.IdEsp 
                   WHERE e.Seleccionado = 1 
                   AND esp.DireccionIp IS NOT NULL 
                   AND esp.DireccionIp != ''";
-        
+
         $stmt = $conexion->prepare($query);
         $stmt->execute();
+
         return $response->withJson($stmt->fetchAll(PDO::FETCH_ASSOC));
+
     } catch (Exception $e) {
         return $response->withJson(['error' => $e->getMessage()], 500);
     }
