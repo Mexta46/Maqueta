@@ -26,29 +26,57 @@ window.sincronizarMaquetaFisica = function(opciones = {}) {
             }
 
             let tipo = parseInt(piso.TipoPiso);
-            let config = piso.Configuracion; 
+            let tipoEdificio = parseInt(piso.TipoEdificio);
+            let config = piso.Configuracion || ""; 
             let parts = config.split('%');
             if(parts.length < 2) return;
 
-            let servosArr = parts[0].split(',').map(Number);
-            let payload = { tipo: tipo, servos: servosArr, leds: [], ledsRGB: [], lights: lucesActivas };
-            let isNeopixel = parts[1].includes(',');
+            let servosRaw = parts[0] || "";
+            let lucesRaw = parts[1] || "";
+
+            let servosArr = servosRaw
+                .split(',')
+                .map(n => parseInt(n))
+                .filter(n => !isNaN(n));
+
+            // No se modifica cómo se guarda la configuración.
+            // Solo se detecta el formato que se enviará al ESP32.
+            // Binario: 0101010
+            // RGB / NeoPixel: FF3B30,34C759,007AFF
+            let isNeopixel = lucesRaw.includes(',');
+
+            let payload = {
+                tipo: tipo,
+                tipoPiso: tipo,
+                tipoEdificio: tipoEdificio,
+                formatoLuces: isNeopixel ? "rgb" : "binario",
+                lucesRaw: lucesRaw,
+                servos: servosArr,
+                leds: [],
+                ledsRGB: [],
+                lights: lucesActivas
+            };
 
             if (!isNeopixel) { 
-                let ledsOriginales = parts[1].split('').map(Number);
-                payload.leds = lucesActivas ? ledsOriginales : ledsOriginales.map(() => 0);
+                payload.leds = lucesRaw
+                    .split('')
+                    .map(n => parseInt(n))
+                    .filter(n => !isNaN(n));
             } else { 
-                let hexArray = parts[1].split(',');
+                let hexArray = lucesRaw.split(',');
                 let matrizRGB = [];
                 for (let i = 0; i < hexArray.length; i++) {
-                    let hex = hexArray[i] || "CCCCCC";
-                    hex = hex.replace('#', '');
+                    let hex = String(hexArray[i] || "000000").replace('#', '').trim();
 
-                    let r = lucesActivas ? (parseInt(hex.substring(0, 2), 16) || 0) : 0;
-                    let g = lucesActivas ? (parseInt(hex.substring(2, 4), 16) || 0) : 0;
-                    let b = lucesActivas ? (parseInt(hex.substring(4, 6), 16) || 0) : 0;
+                    let r = parseInt(hex.substring(0, 2), 16);
+                    let g = parseInt(hex.substring(2, 4), 16);
+                    let b = parseInt(hex.substring(4, 6), 16);
 
-                    matrizRGB.push([r, g, b]);
+                    matrizRGB.push([
+                        isNaN(r) ? 0 : r,
+                        isNaN(g) ? 0 : g,
+                        isNaN(b) ? 0 : b
+                    ]);
                 }
                 payload.ledsRGB = matrizRGB;
             }
