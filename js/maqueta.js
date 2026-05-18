@@ -684,17 +684,43 @@ $(document).ready(function() {
 
 
     $(document).on('click', '.btn-seleccionar-config', function() {
-        let idEdificio = $(this).data('id');
-        let tipoEdificio = $(this).data('tipo');
-        let btn = $(this);
-        btn.prop('disabled', true).text('Activando...');
-        $.post(`${API_URL}/edificio/seleccionar`, { id_edificio: idEdificio, tipo_edificio: tipoEdificio })
-        .done(function(res) {
-            if(res.success) { cargarListaConfiguraciones(tipoEdificio); cargarNombresMapa(); window.sincronizarMaquetaFisica(); } 
-            else { alert("Error al seleccionar: " + res.error); btn.prop('disabled', false).text('Activar'); }
-        })
-        .fail(function() { alert("Error de conexión."); btn.prop('disabled', false).text('Activar'); });
+    let idEdificio = $(this).data('id');
+    let tipoEdificio = parseInt($(this).data('tipo'));
+    let btn = $(this);
+
+    btn.prop('disabled', true).text('Activando...');
+
+    $.post(`${API_URL}/edificio/seleccionar`, { 
+        id_edificio: idEdificio, 
+        tipo_edificio: tipoEdificio 
+    })
+    .done(function(res) {
+        if (res.success) {
+
+            window.tipoEdificioActivo = tipoEdificio;
+            window.modalEdificioActivo = tipoEdificio;
+
+            cargarListaConfiguraciones(tipoEdificio);
+            cargarPanelEsp32(tipoEdificio);
+            cargarNombresMapa();
+
+            $('#modal-edificios-inactivos').fadeIn();
+
+            window.sincronizarMaquetaFisica({
+                tipoEdificio: tipoEdificio,
+                luces: true
+            });
+
+        } else {
+            alert("Error al seleccionar: " + res.error);
+            btn.prop('disabled', false).text('Activar');
+        }
+    })
+    .fail(function() { 
+        alert("Error de conexión."); 
+        btn.prop('disabled', false).text('Activar'); 
     });
+});
 
     $('#btn-crear-config').off('click').on('click', function() {
         let nombre = $('#nuevo-nombre-config').val().trim();
