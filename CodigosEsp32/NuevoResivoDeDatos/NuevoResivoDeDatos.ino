@@ -6,60 +6,78 @@
 #include <Adafruit_NeoPixel.h>
 
 const char* ssid = "sistemitas";
-const char* password ="12345678";
+const char* password = "12345678";
 
 AsyncWebServer server(80);
 
-// Pines originales
-Servo misServos[7];
-int pinesServo[7] = {21, 19, 18, 5, 17, 16, 0};
-int pinesLed[7] = {26, 27, 14, 15, 25, 33, 32};
+// Cantidades reales de esta placa
+const int NUM_SERVOS = 5;
+const int NUM_LEDS = 7;
 
-Adafruit_NeoPixel* ledsRGB_HW[7];
+// Pines físicos
+Servo misServos[NUM_SERVOS];
+int pinesServo[NUM_SERVOS] = {2, 4, 16, 5, 18};
+int pinesLed[NUM_LEDS] = {12, 13, 14, 27, 25, 33, 32};
+
+Adafruit_NeoPixel* ledsRGB_HW[NUM_LEDS];
 
 bool nuevosDatos = false;
 int tipoPisoActual = 1;
 
-// Ya no se usa el tipo de piso para decidir si son LEDs normales o NeoPixel.
-// Ahora se usa el formato recibido desde JavaScript: "binario" o "rgb".
 String formatoLucesActual = "binario";
 bool lucesActivas = false;
 
-int arrayServos[7] = {0};
-int arrayLeds[7] = {0};
-int arrayRGB[7][3] = {{0}};
+int arrayServos[NUM_SERVOS] = {0};
+int arrayLeds[NUM_LEDS] = {0};
+int arrayRGB[NUM_LEDS][3] = {{0}};
 
 void imprimirSeparador() {
   Serial.println("--------------------------------------------------");
 }
 
+void imprimirJsonCrudo(uint8_t *data, size_t len) {
+  Serial.println("JSON crudo recibido:");
+
+  for (size_t i = 0; i < len; i++) {
+    Serial.print((char)data[i]);
+  }
+
+  Serial.println();
+}
+
+void limpiarDatosRecibidos() {
+  for (int i = 0; i < NUM_SERVOS; i++) {
+    arrayServos[i] = 0;
+  }
+
+  for (int i = 0; i < NUM_LEDS; i++) {
+    arrayLeds[i] = 0;
+    arrayRGB[i][0] = 0;
+    arrayRGB[i][1] = 0;
+    arrayRGB[i][2] = 0;
+  }
+}
+
 void imprimirArrayServos() {
   Serial.println("Desglose de SERVOS recibido:");
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_SERVOS; i++) {
     Serial.print("Servo ");
     Serial.print(i);
     Serial.print(" | Pin: ");
     Serial.print(pinesServo[i]);
-
-    if (pinesServo[i] == 0) {
-      Serial.print(" | Estado recibido: ");
-      Serial.print(arrayServos[i]);
-      Serial.println(" | Pin fantasma, no se usará");
-    } else {
-      Serial.print(" | Estado recibido: ");
-      Serial.print(arrayServos[i]);
-      Serial.print(" | Angulo calculado: ");
-      Serial.print((arrayServos[i] == 1) ? 90 : 0);
-      Serial.println(" grados");
-    }
+    Serial.print(" | Estado recibido: ");
+    Serial.print(arrayServos[i]);
+    Serial.print(" | Angulo calculado: ");
+    Serial.print((arrayServos[i] == 1) ? 90 : 0);
+    Serial.println(" grados");
   }
 }
 
 void imprimirArrayLedsNormales() {
   Serial.println("Desglose de LEDS normales recibido:");
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_LEDS; i++) {
     Serial.print("LED ");
     Serial.print(i);
     Serial.print(" | Pin: ");
@@ -79,7 +97,7 @@ void imprimirArrayLedsNormales() {
 void imprimirArrayLedsRGB() {
   Serial.println("Desglose de LEDS RGB recibido:");
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_LEDS; i++) {
     Serial.print("LED RGB ");
     Serial.print(i);
     Serial.print(" | Pin: ");
@@ -93,28 +111,8 @@ void imprimirArrayLedsRGB() {
   }
 }
 
-void imprimirJsonCrudo(uint8_t *data, size_t len) {
-  Serial.println("JSON crudo recibido:");
-
-  for (size_t i = 0; i < len; i++) {
-    Serial.print((char)data[i]);
-  }
-
-  Serial.println();
-}
-
-void limpiarDatosRecibidos() {
-  for (int i = 0; i < 7; i++) {
-    arrayServos[i] = 0;
-    arrayLeds[i] = 0;
-    arrayRGB[i][0] = 0;
-    arrayRGB[i][1] = 0;
-    arrayRGB[i][2] = 0;
-  }
-}
-
 void apagarTodo() {
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_LEDS; i++) {
     pinMode(pinesLed[i], OUTPUT);
     digitalWrite(pinesLed[i], LOW);
 
@@ -132,16 +130,16 @@ void aplicarLuces() {
   if (formatoLucesActual == "binario") {
     Serial.println("Modo detectado por formato: LED normal / binario");
 
-    // Por seguridad se apagan los NeoPixel antes de usar LEDs normales.
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < NUM_LEDS; i++) {
       if (ledsRGB_HW[i] != nullptr) {
         ledsRGB_HW[i]->setPixelColor(0, 0, 0, 0);
         ledsRGB_HW[i]->show();
       }
     }
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < NUM_LEDS; i++) {
       pinMode(pinesLed[i], OUTPUT);
+
       int estado = (lucesActivas && arrayLeds[i] == 1) ? HIGH : LOW;
       digitalWrite(pinesLed[i], estado);
 
@@ -158,13 +156,12 @@ void aplicarLuces() {
   else if (formatoLucesActual == "rgb") {
     Serial.println("Modo detectado por formato: NeoPixel / RGB hexadecimal");
 
-    // Por seguridad se apagan las salidas digitales normales antes de usar NeoPixel.
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < NUM_LEDS; i++) {
       pinMode(pinesLed[i], OUTPUT);
       digitalWrite(pinesLed[i], LOW);
     }
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < NUM_LEDS; i++) {
       int r = lucesActivas ? arrayRGB[i][0] : 0;
       int g = lucesActivas ? arrayRGB[i][1] : 0;
       int b = lucesActivas ? arrayRGB[i][2] : 0;
@@ -194,7 +191,6 @@ void aplicarLuces() {
 
 void leerConfiguracionJson(JsonDocument &doc) {
   limpiarDatosRecibidos();
-  limpiarDatosRecibidos();
 
   tipoPisoActual = doc["tipo"] | 0;
   lucesActivas = doc["lights"] | false;
@@ -204,12 +200,10 @@ void leerConfiguracionJson(JsonDocument &doc) {
 
   String formato = String(formatoRecibido);
   String lucesRaw = String(lucesRawRecibido);
+
   formato.trim();
   lucesRaw.trim();
 
-  // Detección automática por formato recibido.
-  // Si JavaScript manda formatoLuces, se respeta.
-  // Si no lo manda, se deduce desde lucesRaw.
   if (formato == "rgb" || lucesRaw.indexOf(',') >= 0) {
     formatoLucesActual = "rgb";
   } else {
@@ -233,7 +227,7 @@ void leerConfiguracionJson(JsonDocument &doc) {
   Serial.println();
   Serial.println("Leyendo arreglo de servos desde JSON...");
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_SERVOS; i++) {
     arrayServos[i] = servos[i] | 0;
 
     Serial.print("servos[");
@@ -248,7 +242,7 @@ void leerConfiguracionJson(JsonDocument &doc) {
     Serial.println();
     Serial.println("Leyendo arreglo de LEDs normales desde JSON...");
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < NUM_LEDS; i++) {
       arrayLeds[i] = leds[i] | 0;
 
       Serial.print("leds[");
@@ -263,7 +257,7 @@ void leerConfiguracionJson(JsonDocument &doc) {
     Serial.println();
     Serial.println("Leyendo arreglo de LEDs RGB desde JSON...");
 
-    for (int i = 0; i < 7; i++) {
+    for (int i = 0; i < NUM_LEDS; i++) {
       arrayRGB[i][0] = ledsRGB[i][0] | 0;
       arrayRGB[i][1] = ledsRGB[i][1] | 0;
       arrayRGB[i][2] = ledsRGB[i][2] | 0;
@@ -295,47 +289,28 @@ void leerConfiguracionJson(JsonDocument &doc) {
 void aplicarServos() {
   Serial.println("Aplicando configuracion de SERVOS...");
 
-  //for (int j = 0; j < 3; j++) {
-  for (int i = 0; i < 7; i++) {
-    if (pinesServo[i] != 0) {
-      int angulo = (arrayServos[i] == 1) ? 90 : 0;
+  for (int i = 0; i < NUM_SERVOS; i++) {
+    int angulo = (arrayServos[i] == 1) ? 90 : (i>=2&&i<5)?180:0;
 
-      Serial.print("Moviendo Servo ");
-      Serial.print(i);
-      Serial.print(" | Pin: ");
-      Serial.print(pinesServo[i]);
-      Serial.print(" | Valor recibido: ");
-      Serial.print(arrayServos[i]);
-      Serial.print(" | Angulo aplicado: ");
-      Serial.print(angulo);
-      Serial.println(" grados");
+    Serial.print("Moviendo Servo ");
+    Serial.print(i);
+    Serial.print(" | Pin: ");
+    Serial.print(pinesServo[i]);
+    Serial.print(" | Valor recibido: ");
+    Serial.print(arrayServos[i]);
+    Serial.print(" | Angulo aplicado: ");
+    Serial.print(angulo);
+    Serial.println(" grados");
 
-      misServos[i].attach(pinesServo[i], 500, 2400);
-      misServos[i].write(angulo);
-      delay(700);
-      misServos[i].detach();
-    }
-    else {
-      Serial.print("Servo ");
-      Serial.print(i);
-      Serial.println(" omitido porque su pin es 0");
-    }
+    misServos[i].attach(pinesServo[i], 500, 2400);
+    misServos[i].write(angulo);
+
+    delay(700);
+
+    misServos[i].detach();
   }
-  //}
 
-  delay(400);
-
-  /*Serial.println("Liberando servos...");
-   *
-   *  for (int i = 0; i < 7; i++) {
-   *    if (pinesServo[i] != 0) {
-   *      misServos[i].detach();
-   *
-   *      Serial.print("Servo ");
-   *      Serial.print(i);
-   *      Serial.println(" liberado correctamente.");
-}
-}*/
+  Serial.println("Servos aplicados correctamente.");
 }
 
 void setup() {
@@ -359,7 +334,6 @@ void setup() {
 
   imprimirSeparador();
 
-  // Cabeceras CORS globales
   DefaultHeaders::Instance().addHeader("Access-Control-Allow-Origin", "*");
   DefaultHeaders::Instance().addHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
   DefaultHeaders::Instance().addHeader("Access-Control-Allow-Headers", "Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With");
@@ -371,7 +345,7 @@ void setup() {
 
   Serial.println("Inicializando LEDs...");
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_LEDS; i++) {
     pinMode(pinesLed[i], OUTPUT);
     digitalWrite(pinesLed[i], LOW);
 
@@ -390,22 +364,15 @@ void setup() {
 
   Serial.println("Pines de servos configurados:");
 
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < NUM_SERVOS; i++) {
     Serial.print("Servo ");
     Serial.print(i);
     Serial.print(" -> Pin ");
-    Serial.print(pinesServo[i]);
-
-    if (pinesServo[i] == 0) {
-      Serial.println(" | Sin usar");
-    } else {
-      Serial.println();
-    }
+    Serial.println(pinesServo[i]);
   }
 
   imprimirSeparador();
 
-  // Manejar el pre-flight OPTIONS de forma automática
   server.onNotFound([](AsyncWebServerRequest *request) {
     if (request->method() == HTTP_OPTIONS) {
       request->send(200);
@@ -453,14 +420,13 @@ void setup() {
               request->send(200, "application/json", "{\"status\":\"ok\"}");
             });
 
-  // Endpoint usado por la página para prender o apagar luces al abrir/cerrar modal.
-  // No mueve servos; solo cambia el estado de iluminación usando la última configuración recibida.
   server.on("/luces", HTTP_POST, [](AsyncWebServerRequest *request) {}, NULL,
             [](AsyncWebServerRequest *request, uint8_t *data, size_t len, size_t index, size_t total) {
 
               Serial.println();
               imprimirSeparador();
               Serial.println("Solicitud POST recibida en /luces");
+
               imprimirJsonCrudo(data, len);
 
               StaticJsonDocument<256> doc;
@@ -483,6 +449,7 @@ void setup() {
               aplicarLuces();
 
               imprimirSeparador();
+
               request->send(200, "application/json", "{\"status\":\"ok\"}");
             });
 
