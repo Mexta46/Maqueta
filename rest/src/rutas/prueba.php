@@ -564,9 +564,9 @@ $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Respo
                   ) as pisos_info,
 
                   GROUP_CONCAT(
-                    DISTINCT CONCAT(a.Nombre, '::', a.Cuadrantes)
+                    DISTINCT CONCAT(pi.IdPiso, '::', a.Nombre, '::', a.Cuadrantes)
                     SEPARATOR '|||'
-                  ) as raw_areas_info,
+                    ) as raw_areas_info,
 
                   GROUP_CONCAT(
                     DISTINCT CONCAT(pi.IdPiso, '::', a.Cuadrantes, '::', COALESCE(a.IdPersonal, ''))
@@ -683,11 +683,56 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
     $params = $request->getParsedBody();
 
     $id_piso = (int)($params['id_piso'] ?? 0);
-    $configuracion = $params['configuracion'] ?? '';
+    $configuracion = trim($params['configuracion'] ?? '');
     $areas = $params['areas'] ?? []; 
 
     if (!$id_piso || empty($configuracion)) {
-         return $response->withJson(['success' => false, 'error' => 'Datos incompletos'], 400);
+        return $response->withJson([
+            'success' => false,
+            'error' => 'Datos incompletos'
+        ], 400);
+    }
+
+    if (!is_array($areas) || count($areas) === 0) {
+        return $response->withJson([
+            'success' => false,
+            'error' => 'Debes identificar y nombrar todas las áreas antes de guardar.'
+        ], 400);
+    }
+
+    $nombresAreas = [];
+
+    foreach ($areas as $index => $area) {
+        $nombre = trim($area['nombre'] ?? '');
+        $cuadrantes = trim($area['cuadrantes'] ?? '');
+
+        if ($nombre === '') {
+            return $response->withJson([
+                'success' => false,
+                'error' => 'Todas las áreas deben tener un nombre. Falta el nombre del área número ' . ($index + 1) . '.'
+            ], 400);
+        }
+
+        if ($cuadrantes === '') {
+            return $response->withJson([
+                'success' => false,
+                'error' => 'Todas las áreas deben tener cuadrantes asignados. Falta información en el área número ' . ($index + 1) . '.'
+            ], 400);
+        }
+
+        $nombreNormalizado = mb_strtolower(preg_replace('/\s+/', ' ', $nombre), 'UTF-8');
+
+        if (in_array($nombreNormalizado, $nombresAreas, true)) {
+            return $response->withJson([
+                'success' => false,
+                'error' => 'No puedes repetir nombres de áreas dentro del mismo piso: "' . $nombre . '".'
+            ], 400);
+        }
+
+        $nombresAreas[] = $nombreNormalizado;
+
+        $areas[$index]['nombre'] = preg_replace('/\s+/', ' ', $nombre);
+        $areas[$index]['cuadrantes'] = $cuadrantes;
     }
 
     try {
@@ -699,12 +744,16 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
 
         if (!$pisoActual) {
             $conexion->rollBack();
-            return $response->withJson(['success' => false, 'error' => 'Piso no encontrado'], 404);
+            return $response->withJson([
+                'success' => false,
+                'error' => 'Piso no encontrado'
+            ], 404);
         }
 
         $id_edificio = (int)$pisoActual['IdEdificio'];
 
         $personalNuevo = [];
+
         foreach ($areas as $area) {
             if (!empty($area['id_personal'])) {
                 $personalNuevo[] = (int)$area['id_personal'];
@@ -752,28 +801,39 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
         $stmtDel = $conexion->prepare("DELETE FROM Area WHERE IdPiso = ?");
         $stmtDel->execute([$id_piso]);
 
-        if (!empty($areas)) {
-            $stmtArea = $conexion->prepare("INSERT INTO Area (Nombre, IdPiso, IdPersonal, Cuadrantes, NoArea, Imagen) VALUES (?, ?, ?, ?, ?, '')");
+        $stmtArea = $conexion->prepare("
+            INSERT INTO Area 
+            (Nombre, IdPiso, IdPersonal, Cuadrantes, NoArea, Imagen) 
+            VALUES (?, ?, ?, ?, ?, '')
+        ");
 
-            foreach ($areas as $index => $area) {
-                $id_personal = !empty($area['id_personal']) ? (int)$area['id_personal'] : null;
+        foreach ($areas as $index => $area) {
+            $id_personal = !empty($area['id_personal']) ? (int)$area['id_personal'] : null;
 
-                $stmtArea->execute([
-                    $area['nombre'],
-                    $id_piso,
-                    $id_personal,
-                    $area['cuadrantes'],
-                    $index + 1 
-                ]);
-            }
+            $stmtArea->execute([
+                $area['nombre'],
+                $id_piso,
+                $id_personal,
+                $area['cuadrantes'],
+                $index + 1 
+            ]);
         }
 
         $conexion->commit();
-        return $response->withJson(['success' => true]);
+
+        return $response->withJson([
+            'success' => true
+        ]);
 
     } catch (Exception $e) {
-        if(isset($conexion)) $conexion->rollBack();
-        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+        if (isset($conexion)) {
+            $conexion->rollBack();
+        }
+
+        return $response->withJson([
+            'success' => false,
+            'error' => $e->getMessage()
+        ], 500);
     }
 });
 

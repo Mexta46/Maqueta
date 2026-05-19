@@ -646,3 +646,105 @@ body { background: #f5f5f5; padding: 20px; }
     color: #999;
     background: #f1f1f1;
 }
+
+/* ========================================================
+   AJUSTE VISUAL - EDIFICIO A
+   Puertas más visibles hacia adentro del marco negro
+   No sobresalen del cuadro principal
+   No toca Edificio E
+   ======================================================== */
+
+/* Mantener todo dentro del cuadro negro */
+.grid-a-p1,
+.grid-a-p2 {
+    overflow: hidden !important;
+}
+
+/* Puertas laterales izquierdas del Edificio A:
+   se meten un poco hacia adentro para que se vean mejor */
+.grid-a-p1 .puerta-a1-1,
+.grid-a-p1 .puerta-a1-2,
+.grid-a-p2 .puerta-a2-1,
+.grid-a-p2 .puerta-a2-2 {
+    left: 4px !important;
+    width: 15.5% !important;
+}
+
+/* Puertas superiores del Edificio A:
+   se bajan un poco hacia adentro */
+.grid-a-p1 .puerta-a1-3,
+.grid-a-p1 .puerta-a1-4,
+.grid-a-p1 .puerta-a1-5,
+.grid-a-p2 .puerta-a2-3,
+.grid-a-p2 .puerta-a2-4 {
+    top: 4px !important;
+    height: calc(34% - 4px) !important;
+}
+
+/* Puertas inferiores del Edificio A:
+   se suben un poco hacia adentro */
+.grid-a-p1 .puerta-a1-6,
+.grid-a-p1 .puerta-a1-7,
+.grid-a-p2 .puerta-a2-5,
+.grid-a-p2 .puerta-a2-6 {
+    bottom: 4px !important;
+    height: calc(34% - 4px) !important;
+}
+/* ========================================================
+   AJUSTE VISUAL - EDIFICIO E / EDIFICIO 2
+   Puertas un poco hacia adentro para poder seleccionarlas
+   Funciona también en el modal porque no depende del ID
+   ======================================================== */
+
+/* Mantiene las puertas dentro del cuadro principal */
+.grid-container {
+    overflow: hidden !important;
+}
+
+/* =========================
+   EDIFICIO E - PISO 1
+   ========================= */
+
+/* Puertas superiores del piso 1 */
+.grid-container .puerta-1,
+.grid-container .puerta-2 {
+    top: 6px !important;
+    margin-top: 0 !important;
+    height: 124px !important;
+}
+
+/* Puertas inferiores del piso 1 */
+.grid-container .puerta-3,
+.grid-container .puerta-4,
+.grid-container .puerta-5 {
+    bottom: 6px !important;
+    margin-bottom: 0 !important;
+    height: 124px !important;
+}
+
+/* =========================
+   EDIFICIO E - PISO 2
+   ========================= */
+
+/* Puertas superiores del piso 2 */
+.grid-container .puerta2-1,
+.grid-container .puerta2-2,
+.grid-container .puerta2-3 {
+    top: 6px !important;
+    margin-top: 0 !important;
+    height: 124px !important;
+}
+
+/* Puerta inferior vertical del piso 2 */
+.grid-container .puerta2-6 {
+    bottom: 6px !important;
+    margin-bottom: 0 !important;
+    height: 124px !important;
+}
+
+/* Puertas horizontales izquierdas del piso 2 */
+.grid-container .puerta2-4,
+.grid-container .puerta2-5 {
+    left: 6px !important;
+    width: calc(25% - 6px) !important;
+}

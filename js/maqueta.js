@@ -278,21 +278,35 @@ $(document).ready(function() {
     function aplicarColores($grid, tipoPiso, servosArray, rawAreasStr = "") {
         let grupos = [];
 
-        if (window.tipoEdificioActivo === 1) {
+       if (window.tipoEdificioActivo === 1) {
             if (tipoPiso == "1") {
-                let parent = [0,1,2,3,4,5,6,7,8,9,10,11]; 
-                function find(i) { return parent[i] === i ? i : (parent[i] = find(parent[i])); }
-                function union(i, j) { let rI = find(i), rJ = find(j); if(rI !== rJ) parent[rI] = rJ; }
-                if(servosArray[0] === 1) union(1, 11);
-                if(servosArray[1] === 1) union(2, 11);
+                let parent = [0,1,2,3,4,5,6,7,8,9,10]; 
+
+                function find(i) { 
+                    return parent[i] === i ? i : (parent[i] = find(parent[i])); 
+                }
+
+                function union(i, j) { 
+                    let rI = find(i), rJ = find(j); 
+                    if(rI !== rJ) parent[rI] = rJ; 
+                }
+                if(servosArray[0] === 1) union(1, 10);
+                if(servosArray[1] === 1) union(2, 10);
+
                 if(servosArray[2] === 1) union(3, 4);
                 if(servosArray[3] === 1) union(4, 5);
                 if(servosArray[4] === 1) union(5, 6);
+
                 if(servosArray[5] === 1) union(7, 8);
                 if(servosArray[6] === 1) union(8, 9);
-                if(servosArray[7] === 1) union(9, 10);
+
                 let map = {};
-                for(let i=1; i<=10; i++) { let root = find(i); if(!map[root]) map[root] = []; map[root].push(i); }
+                for(let i = 1; i <= 9; i++) { 
+                    let root = find(i); 
+                    if(!map[root]) map[root] = []; 
+                    map[root].push(i); 
+                }
+
                 grupos = Object.values(map);
             } else {
                 let parent = [0,1,2,3,4,5,6,7,8,9]; 
@@ -336,13 +350,29 @@ $(document).ready(function() {
         }
 
         let mapaNombres = {};
-        if(rawAreasStr) {
+
+        if (rawAreasStr) {
             rawAreasStr.split('|||').forEach(area => {
                 let parts = area.split('::');
-                if(parts.length >= 2) {
-                    let nombre = parts[0];
-                    let cuadrantes = parts[1];
-                    if(cuadrantes) mapaNombres[cuadrantes.split(',').sort().join(',')] = nombre;
+
+
+                if (parts.length >= 3) {
+                    let idPisoArea = String(parts[0] || '').trim();
+                    let nombre = String(parts[1] || '').trim();
+                    let cuadrantes = String(parts[2] || '').trim();
+
+                    if (cuadrantes && String(idPisoArea) === String(window.edificioActualIdPiso)) {
+                        let key = cuadrantes.split(',').sort().join(',');
+                        mapaNombres[key] = nombre;
+                    }
+                } else if (parts.length >= 2) {
+                    let nombre = String(parts[0] || '').trim();
+                    let cuadrantes = String(parts[1] || '').trim();
+
+                    if (cuadrantes) {
+                        let key = cuadrantes.split(',').sort().join(',');
+                        mapaNombres[key] = nombre;
+                    }
                 }
             });
         }
@@ -950,6 +980,75 @@ $(document).ready(function() {
         });
     }
 
+    function limpiarTextoArea(texto) {
+        return String(texto || '').trim().replace(/\s+/g, ' ');
+    }
+
+    function marcarInputNombreArea($input, mensaje) {
+        let $tarjeta = $input.closest('.tarjeta-area');
+        let $aviso = $tarjeta.find('.aviso-nombre-area');
+
+        if (!$aviso.length) {
+            $aviso = $('<div class="aviso-nombre-area"></div>');
+            $input.after($aviso);
+        }
+
+        if (mensaje) {
+            $input.css('border-color', '#dc3545');
+            $aviso
+                .text(mensaje)
+                .css({
+                    'display': 'block',
+                    'color': '#dc3545',
+                    'font-size': '0.85em',
+                    'margin-top': '-6px',
+                    'margin-bottom': '10px',
+                    'font-weight': 'bold'
+                });
+        } else {
+            $input.css('border-color', '#ccc');
+            $aviso.hide().text('');
+        }
+    }
+
+    function validarNombresAreasCompletos() {
+        let valido = true;
+        let nombres = {};
+        let primerInputInvalido = null;
+
+        $('.input-nombre-area').each(function() {
+            let $input = $(this);
+            let nombre = limpiarTextoArea($input.val());
+
+            marcarInputNombreArea($input, "");
+
+            if (!nombre) {
+                valido = false;
+                marcarInputNombreArea($input, "Debes escribir el nombre de esta área.");
+                if (!primerInputInvalido) primerInputInvalido = $input;
+                return;
+            }
+
+            let key = nombre.toLowerCase();
+
+            if (nombres[key]) {
+                valido = false;
+                marcarInputNombreArea($input, "Este nombre de área está repetido.");
+                marcarInputNombreArea(nombres[key], "Este nombre de área está repetido.");
+                if (!primerInputInvalido) primerInputInvalido = $input;
+                return;
+            }
+
+            nombres[key] = $input;
+        });
+
+        if (primerInputInvalido) {
+            primerInputInvalido.focus();
+        }
+
+        return valido;
+    }
+
     $('#btn-identificar-modal').off('click').on('click', function() {
         if (!window.areasDetectadas || window.areasDetectadas.length === 0) return;
 
@@ -967,12 +1066,8 @@ $(document).ready(function() {
 
             let $bloqueMaqueta = $('#maqueta-activa-editor').find(btnSelector);
             let colorFondo = $bloqueMaqueta.css('background-color') || '#ccc';
-            let nombreActual = $bloqueMaqueta.text().trim();
-            let numAreaDefault = index + 1;
 
-            if (window.tipoEdificioActivo !== 1 && window.edificioActualPiso == "2") {
-                numAreaDefault = index + 9;
-            }
+            let nombreActual = limpiarTextoArea($bloqueMaqueta.text());
 
             let cuadrantesKey = grupo.slice().sort().join(',');
             let personalGuardado = obtenerPersonalGuardadoParaArea(window.edificioActualIdPiso, cuadrantesKey);
@@ -988,8 +1083,8 @@ $(document).ready(function() {
                 <div class="tarjeta-area" style="background: white; padding: 15px; border-radius: 8px; border-left: 20px solid ${colorFondo}; box-shadow: 0 4px 6px rgba(0,0,0,0.05);">
                     <h4 style="margin-top:0; font-size: 1em; color: #555;">Área formada por bloques: ${grupo.join(', ')}</h4>
 
-                    <input type="text" class="input-nombre-area" data-index="${index}" placeholder="Ej. Área ${numAreaDefault}" value="${nombreActual}"
-                           style="width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
+                    <input type="text" class="input-nombre-area" data-index="${index}" placeholder="Escribe el nombre del área" value="${nombreActual}"
+                        style="width: 100%; padding: 10px; margin-bottom: 12px; border: 1px solid #ccc; border-radius: 4px; font-weight: bold;">
 
                     <select class="select-personal-area" data-index="${index}" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
                         ${opcionesPersonal}
@@ -1010,66 +1105,148 @@ $(document).ready(function() {
     });
 
     $(document).on('input', '.input-nombre-area', function() {
-        let index = $(this).data('index'); let texto = $(this).val();
-        let grupo = window.areasDetectadas[index]; let tipoPiso = window.edificioActualPiso;
+        let $input = $(this);
+        let index = $input.data('index');
+        let texto = limpiarTextoArea($input.val());
+        let grupo = window.areasDetectadas[index];
+        let tipoPiso = window.edificioActualPiso;
+
+        marcarInputNombreArea($input, "");
 
         grupo.forEach(idCuarto => {
             let btnSelector = "";
-            if (window.tipoEdificioActivo === 1) { btnSelector = tipoPiso == "1" ? `#btn-a-${idCuarto}` : `#btn-a2-${idCuarto}`; } 
-            else { btnSelector = tipoPiso == "2" ? `#btn2-${idCuarto - 8}` : `#btn-${idCuarto}`; }
+
+            if (window.tipoEdificioActivo === 1) {
+                btnSelector = tipoPiso == "1" ? `#btn-a-${idCuarto}` : `#btn-a2-${idCuarto}`;
+            } else {
+                btnSelector = tipoPiso == "2" ? `#btn2-${idCuarto - 8}` : `#btn-${idCuarto}`;
+            }
             
             $('#maqueta-activa-editor').find(btnSelector)
-                .text(texto).css({ 'color': '#ffffff', 'font-family': 'Arial, sans-serif', 'font-size': '1.1em', 'font-weight': 'bold', 'text-shadow': '1px 1px 4px rgba(0,0,0,0.8), -1px -1px 4px rgba(0,0,0,0.8)', 'display': 'flex', 'align-items': 'center', 'justify-content': 'center', 'text-align': 'center', 'overflow': 'hidden', 'line-height': '1.2' });
+                .text(texto)
+                .css({
+                    'color': '#ffffff',
+                    'font-family': 'Arial, sans-serif',
+                    'font-size': '1.1em',
+                    'font-weight': 'bold',
+                    'text-shadow': '1px 1px 4px rgba(0,0,0,0.8), -1px -1px 4px rgba(0,0,0,0.8)',
+                    'display': 'flex',
+                    'align-items': 'center',
+                    'justify-content': 'center',
+                    'text-align': 'center',
+                    'overflow': 'hidden',
+                    'line-height': '1.2'
+                });
         });
     });
-
 
     $(document).on('change', '.select-personal-area', function() {
         actualizarOpcionesPersonalDuplicado();
     });
 
     $('#btn-guardar-cambios-piso').off('click').on('click', function() {
-        if (!window.edificioActualIdPiso) { alert("Error: No se ha seleccionado un piso válido."); return; }
+        if (!window.edificioActualIdPiso) {
+            alert("Error: No se ha seleccionado un piso válido.");
+            return;
+        }
+
+        if (!validarNombresAreasCompletos()) {
+            alert("Debes escribir el nombre de todas las áreas antes de guardar. No se enviaron los cambios.");
+            return;
+        }
 
         let s = window.states.servos;
         let servosArray = [];
-        if (window.tipoEdificioActivo === 1) {
-            if (window.edificioActualPiso == "1") { servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6, s.p7, s.p8]; } 
-            else { servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6]; }
-        } else { servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6, s.p7, 0, 0, 0]; }
-        
-        let servosStr = servosArray.join(',');
-        let ledsStr = ""; let tipoPiso = window.edificioActualPiso; let $maquetaActiva = $('#maqueta-activa-editor'); 
 
         if (window.tipoEdificioActivo === 1) {
-            let totalLeds = tipoPiso == "1" ? 10 : 8; let ledsArray = [];
-            for(let i = 1; i <= totalLeds; i++) {
-                let estaUnido = false; window.areasDetectadas.forEach(grupo => { if (grupo.includes(i) && grupo.length > 1) estaUnido = true; });
+            if (window.edificioActualPiso == "1") {
+                servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6, s.p7, s.p8];
+            } else {
+                servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6];
+            }
+        } else {
+            servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6, s.p7, 0, 0, 0];
+        }
+        
+        let servosStr = servosArray.join(',');
+        let ledsStr = "";
+        let tipoPiso = window.edificioActualPiso;
+        let $maquetaActiva = $('#maqueta-activa-editor'); 
+
+        if (window.tipoEdificioActivo === 1) {
+            let totalLeds = tipoPiso == "1" ? 10 : 8;
+            let ledsArray = [];
+
+            for (let i = 1; i <= totalLeds; i++) {
+                let estaUnido = false;
+
+                window.areasDetectadas.forEach(grupo => {
+                    if (grupo.includes(i) && grupo.length > 1) {
+                        estaUnido = true;
+                    }
+                });
+
                 ledsArray.push(estaUnido ? "1" : "0");
             }
+
             ledsStr = ledsArray.join('');
         } else {
             if (tipoPiso == "1") {
                 let ledsArray = [];
-                for(let i = 1; i <= 8; i++) { let estaUnido = false; window.areasDetectadas.forEach(grupo => { if (grupo.includes(i) && grupo.length > 1) { estaUnido = true; } }); ledsArray.push(estaUnido ? "1" : "0"); }
-                ledsArray.push("0"); ledsStr = ledsArray.join(''); 
+
+                for (let i = 1; i <= 8; i++) {
+                    if (i==4)
+                        continue;
+                    let estaUnido = false;
+
+                    window.areasDetectadas.forEach(grupo => {
+                        if (grupo.includes(i) && grupo.length > 1) {
+                            estaUnido = true;
+                        }
+                    });
+
+                    ledsArray.push(estaUnido ? "1" : "0");
+                }
+
+                ledsArray.push("0");
+                ledsStr = ledsArray.join('');
             } else if (tipoPiso == "2") {
                 let ledsArrayHex = [];
-                for(let i = 1; i <= 7; i++) { let btnColor = $maquetaActiva.find(`#btn2-${i}`).css('background-color') || 'rgb(204, 204, 204)'; ledsArrayHex.push(rgb2hex(btnColor)); }
-                ledsStr = ledsArrayHex.join(','); 
+
+                for (let i = 1; i <= 7; i++) {
+                    let btnColor = $maquetaActiva.find(`#btn2-${i}`).css('background-color') || 'rgb(204, 204, 204)';
+                    ledsArrayHex.push(rgb2hex(btnColor));
+                }
+
+                ledsStr = ledsArrayHex.join(',');
             }
         }
 
         let configuracionFinal = `${servosStr}%${ledsStr}`;
         let areasParaGuardar = [];
+
         $('.tarjeta-area').each(function() {
-            let id_personal = $(this).find('.select-personal-area').val(); let index = $(this).find('.input-nombre-area').data('index');
-            let nombre = $(this).find('.input-nombre-area').val().trim(); let cuadrantes = window.areasDetectadas[index].join(',');
-            let numAreaDefault = index + 1;
-            if (window.tipoEdificioActivo !== 1 && window.edificioActualPiso == "2") { numAreaDefault = index + 9; }
-            if(nombre === "") nombre = `Área ${numAreaDefault}`; 
-            areasParaGuardar.push({ nombre: nombre, id_personal: id_personal, cuadrantes: cuadrantes });
+            let id_personal = $(this).find('.select-personal-area').val();
+            let index = $(this).find('.input-nombre-area').data('index');
+            let nombre = limpiarTextoArea($(this).find('.input-nombre-area').val());
+            let cuadrantes = window.areasDetectadas[index].join(',');
+
+            if (!nombre) {
+                return;
+            }
+
+            areasParaGuardar.push({
+                nombre: nombre,
+                id_personal: id_personal,
+                cuadrantes: cuadrantes
+            });
         });
+
+        if (areasParaGuardar.length !== $('.tarjeta-area').length) {
+            alert("Hay áreas sin nombre. Completa todos los nombres antes de guardar.");
+            validarNombresAreasCompletos();
+            return;
+        }
         
         let personalSeleccionado = areasParaGuardar
             .map(a => a.id_personal)
@@ -1092,11 +1269,34 @@ $(document).ready(function() {
             return;
         }
 
-        let $btn = $(this); $btn.prop('disabled', true).text('Guardando...');
-        $.post(`${API_URL}/piso/guardar_todo`, { id_piso: window.edificioActualIdPiso, configuracion: configuracionFinal, areas: areasParaGuardar })
+        let $btn = $(this);
+        $btn.prop('disabled', true).text('Guardando...');
+
+        $.post(`${API_URL}/piso/guardar_todo`, {
+            id_piso: window.edificioActualIdPiso,
+            configuracion: configuracionFinal,
+            areas: areasParaGuardar
+        })
         .done(function(res) {
-            if(res.success) { alert("Configuración enviada al ESP32 y áreas guardadas exitosamente."); $('#modal-editor-piso').hide(); window.sincronizarMaquetaFisica({ tipoEdificio: window.tipoEdificioActivo, luces: window.modalEdificioActivo === window.tipoEdificioActivo }); cargarListaConfiguraciones(window.tipoEdificioActivo); } 
-            else { alert("Error al guardar: " + res.error); }
-        }).fail(function() { alert("Error de red al intentar conectar con el servidor."); }).always(function() { $btn.prop('disabled', false).text('Guardar y Confirmar'); });
+            if (res.success) {
+                alert("Configuración enviada al ESP32 y áreas guardadas exitosamente.");
+                $('#modal-editor-piso').hide();
+
+                window.sincronizarMaquetaFisica({
+                    tipoEdificio: window.tipoEdificioActivo,
+                    luces: window.modalEdificioActivo === window.tipoEdificioActivo
+                });
+
+                cargarListaConfiguraciones(window.tipoEdificioActivo);
+            } else {
+                alert("Error al guardar: " + res.error);
+            }
+        })
+        .fail(function() {
+            alert("Error de red al intentar conectar con el servidor.");
+        })
+        .always(function() {
+            $btn.prop('disabled', false).text('Guardar y Confirmar');
+        });
     });
 });
