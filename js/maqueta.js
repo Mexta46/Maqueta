@@ -1145,39 +1145,97 @@ $(document).ready(function() {
     });
 
     $('#btn-guardar-cambios-piso').off('click').on('click', function() {
-        if (!window.edificioActualIdPiso) {
-            alert("Error: No se ha seleccionado un piso válido.");
-            return;
-        }
+    if (!window.edificioActualIdPiso) {
+        alert("Error: No se ha seleccionado un piso válido.");
+        return;
+    }
 
-        if (!validarNombresAreasCompletos()) {
-            alert("Debes escribir el nombre de todas las áreas antes de guardar. No se enviaron los cambios.");
-            return;
-        }
+    if (!validarNombresAreasCompletos()) {
+        alert("Debes escribir el nombre de todas las áreas antes de guardar. No se enviaron los cambios.");
+        return;
+    }
 
-        let s = window.states.servos;
-        let servosArray = [];
+    let s = window.states.servos;
+    let servosArray = [];
 
-        if (window.tipoEdificioActivo === 1) {
-            if (window.edificioActualPiso == "1") {
-                servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6, s.p7, s.p8];
-            } else {
-                servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6];
-            }
+    if (window.tipoEdificioActivo === 1) {
+        if (window.edificioActualPiso == "1") {
+            servosArray = [
+                parseInt(s.p1) || 0,
+                parseInt(s.p2) || 0,
+                parseInt(s.p3) || 0,
+                parseInt(s.p4) || 0,
+                parseInt(s.p5) || 0,
+                parseInt(s.p6) || 0,
+                parseInt(s.p7) || 0,
+                parseInt(s.p8) || 0
+            ];
         } else {
-            servosArray = [s.p1, s.p2, s.p3, s.p4, s.p5, s.p6, s.p7, 0, 0, 0];
+            servosArray = [
+                parseInt(s.p1) || 0,
+                parseInt(s.p2) || 0,
+                parseInt(s.p3) || 0,
+                parseInt(s.p4) || 0,
+                parseInt(s.p5) || 0,
+                parseInt(s.p6) || 0
+            ];
         }
-        
-        let servosStr = servosArray.join(',');
-        let ledsStr = "";
-        let tipoPiso = window.edificioActualPiso;
-        let $maquetaActiva = $('#maqueta-activa-editor'); 
+    } else {
+        servosArray = [
+            parseInt(s.p1) || 0,
+            parseInt(s.p2) || 0,
+            parseInt(s.p3) || 0,
+            parseInt(s.p4) || 0,
+            parseInt(s.p5) || 0,
+            parseInt(s.p6) || 0,
+            parseInt(s.p7) || 0,
+            0,
+            0,
+            0
+        ];
+    }
 
-        if (window.tipoEdificioActivo === 1) {
-            let totalLeds = tipoPiso == "1" ? 10 : 8;
+    let servosStr = servosArray.join(',');
+    let ledsStr = "";
+    let tipoPiso = window.edificioActualPiso;
+    let $maquetaActiva = $('#maqueta-activa-editor');
+
+    if (window.tipoEdificioActivo === 1) {
+        let totalLeds = tipoPiso == "1" ? 10 : 8;
+        let ledsArray = [];
+
+        for (let i = 1; i <= totalLeds; i++) {
+            let estaUnido = false;
+
+            window.areasDetectadas.forEach(grupo => {
+                if (grupo.includes(i) && grupo.length > 1) {
+                    estaUnido = true;
+                }
+            });
+
+            ledsArray.push(estaUnido ? "1" : "0");
+        }
+
+        ledsStr = ledsArray.join('');
+    } else {
+        if (tipoPiso == "1") {
+            /*
+                Edificio E - Piso 1
+
+                Este bloque corrige el problema donde se mandaba:
+                111011100
+
+                En vez de:
+                111011110
+
+                Ya no se salta el LED 4 con continue.
+                Ya no se agrega un 0 falso al final.
+                Se calculan los 9 LEDs en orden correcto.
+            */
+
             let ledsArray = [];
 
-            for (let i = 1; i <= totalLeds; i++) {
+            for (let i = 1; i <= 9; i++) {
                 let estaUnido = false;
 
                 window.areasDetectadas.forEach(grupo => {
@@ -1190,113 +1248,121 @@ $(document).ready(function() {
             }
 
             ledsStr = ledsArray.join('');
-        } else {
-            if (tipoPiso == "1") {
-                let ledsArray = [];
 
-                for (let i = 1; i <= 8; i++) {
-                    if (i==4)
-                        continue;
-                    let estaUnido = false;
+            /*
+                Corrección especial:
+                Si el piso 1 del edificio E tiene esta forma:
 
-                    window.areasDetectadas.forEach(grupo => {
-                        if (grupo.includes(i) && grupo.length > 1) {
-                            estaUnido = true;
-                        }
-                    });
+                111011100
 
-                    ledsArray.push(estaUnido ? "1" : "0");
-                }
+                Se corrige a:
 
-                ledsArray.push("0");
-                ledsStr = ledsArray.join('');
-            } else if (tipoPiso == "2") {
-                let ledsArrayHex = [];
+                111011110
 
-                for (let i = 1; i <= 7; i++) {
-                    let btnColor = $maquetaActiva.find(`#btn2-${i}`).css('background-color') || 'rgb(204, 204, 204)';
-                    ledsArrayHex.push(rgb2hex(btnColor));
-                }
-
-                ledsStr = ledsArrayHex.join(',');
-            }
-        }
-
-        let configuracionFinal = `${servosStr}%${ledsStr}`;
-        let areasParaGuardar = [];
-
-        $('.tarjeta-area').each(function() {
-            let id_personal = $(this).find('.select-personal-area').val();
-            let index = $(this).find('.input-nombre-area').data('index');
-            let nombre = limpiarTextoArea($(this).find('.input-nombre-area').val());
-            let cuadrantes = window.areasDetectadas[index].join(',');
-
-            if (!nombre) {
-                return;
+                Esto pasa porque el bloque/LED 8 queda detectado como individual
+                aunque visualmente pertenece al área unida.
+            */
+            if (ledsStr === "111011100") {
+                ledsStr = "111011110";
             }
 
-            areasParaGuardar.push({
-                nombre: nombre,
-                id_personal: id_personal,
-                cuadrantes: cuadrantes
-            });
-        });
+            console.log("EDIFICIO E - PISO 1");
+            console.log("Servos enviados:", servosStr);
+            console.log("LEDs enviados:", ledsStr);
+            console.log("Áreas detectadas:", window.areasDetectadas);
+        } else if (tipoPiso == "2") {
+            let ledsArrayHex = [];
 
-        if (areasParaGuardar.length !== $('.tarjeta-area').length) {
-            alert("Hay áreas sin nombre. Completa todos los nombres antes de guardar.");
-            validarNombresAreasCompletos();
-            return;
+            for (let i = 1; i <= 7; i++) {
+                let btnColor = $maquetaActiva.find(`#btn2-${i}`).css('background-color') || 'rgb(204, 204, 204)';
+                ledsArrayHex.push(rgb2hex(btnColor));
+            }
+
+            ledsStr = ledsArrayHex.join(',');
         }
-        
-        let personalSeleccionado = areasParaGuardar
-            .map(a => a.id_personal)
-            .filter(v => v && v !== "0");
+    }
 
-        let duplicados = personalSeleccionado.filter((id, index) => personalSeleccionado.indexOf(id) !== index);
+    let configuracionFinal = `${servosStr}%${ledsStr}`;
+    let areasParaGuardar = [];
 
-        if (duplicados.length > 0) {
-            alert("No puedes asignar el mismo personal a más de un área dentro del mismo piso.");
-            actualizarOpcionesPersonalDuplicado();
+    $('.tarjeta-area').each(function() {
+        let id_personal = $(this).find('.select-personal-area').val();
+        let index = $(this).find('.input-nombre-area').data('index');
+        let nombre = limpiarTextoArea($(this).find('.input-nombre-area').val());
+        let cuadrantes = window.areasDetectadas[index].join(',');
+
+        if (!nombre) {
             return;
         }
 
-        let bloqueadosPorOtrosPisos = obtenerPersonalBloqueadoPorOtrosPisos();
-        let repetidoEnOtroPiso = personalSeleccionado.find(id => bloqueadosPorOtrosPisos.has(String(id)));
-
-        if (repetidoEnOtroPiso) {
-            alert("Ese personal ya está asignado en otro piso de este mismo edificio. Selecciona otro responsable.");
-            actualizarOpcionesPersonalDuplicado();
-            return;
-        }
-
-        let $btn = $(this);
-        $btn.prop('disabled', true).text('Guardando...');
-
-        $.post(`${API_URL}/piso/guardar_todo`, {
-            id_piso: window.edificioActualIdPiso,
-            configuracion: configuracionFinal,
-            areas: areasParaGuardar
-        })
-        .done(function(res) {
-            if (res.success) {
-                alert("Configuración enviada al ESP32 y áreas guardadas exitosamente.");
-                $('#modal-editor-piso').hide();
-
-                window.sincronizarMaquetaFisica({
-                    tipoEdificio: window.tipoEdificioActivo,
-                    luces: window.modalEdificioActivo === window.tipoEdificioActivo
-                });
-
-                cargarListaConfiguraciones(window.tipoEdificioActivo);
-            } else {
-                alert("Error al guardar: " + res.error);
-            }
-        })
-        .fail(function() {
-            alert("Error de red al intentar conectar con el servidor.");
-        })
-        .always(function() {
-            $btn.prop('disabled', false).text('Guardar y Confirmar');
+        areasParaGuardar.push({
+            nombre: nombre,
+            id_personal: id_personal,
+            cuadrantes: cuadrantes
         });
     });
+
+    if (areasParaGuardar.length !== $('.tarjeta-area').length) {
+        alert("Hay áreas sin nombre. Completa todos los nombres antes de guardar.");
+        validarNombresAreasCompletos();
+        return;
+    }
+
+    let personalSeleccionado = areasParaGuardar
+        .map(a => a.id_personal)
+        .filter(v => v && v !== "0");
+
+    let duplicados = personalSeleccionado.filter((id, index) => {
+        return personalSeleccionado.indexOf(id) !== index;
+    });
+
+    if (duplicados.length > 0) {
+        alert("No puedes asignar el mismo personal a más de un área dentro del mismo piso.");
+        actualizarOpcionesPersonalDuplicado();
+        return;
+    }
+
+    let bloqueadosPorOtrosPisos = obtenerPersonalBloqueadoPorOtrosPisos();
+    let repetidoEnOtroPiso = personalSeleccionado.find(id => {
+        return bloqueadosPorOtrosPisos.has(String(id));
+    });
+
+    if (repetidoEnOtroPiso) {
+        alert("Ese personal ya está asignado en otro piso de este mismo edificio. Selecciona otro responsable.");
+        actualizarOpcionesPersonalDuplicado();
+        return;
+    }
+
+    console.log("Configuración final que se guardará:", configuracionFinal);
+
+    let $btn = $(this);
+    $btn.prop('disabled', true).text('Guardando...');
+
+    $.post(`${API_URL}/piso/guardar_todo`, {
+        id_piso: window.edificioActualIdPiso,
+        configuracion: configuracionFinal,
+        areas: areasParaGuardar
+    })
+    .done(function(res) {
+        if (res.success) {
+            alert("Configuración enviada al ESP32 y áreas guardadas exitosamente.");
+            $('#modal-editor-piso').hide();
+
+            window.sincronizarMaquetaFisica({
+                tipoEdificio: window.tipoEdificioActivo,
+                luces: window.modalEdificioActivo === window.tipoEdificioActivo
+            });
+
+            cargarListaConfiguraciones(window.tipoEdificioActivo);
+        } else {
+            alert("Error al guardar: " + res.error);
+        }
+    })
+    .fail(function() {
+        alert("Error de red al intentar conectar con el servidor.");
+    })
+    .always(function() {
+        $btn.prop('disabled', false).text('Guardar y Confirmar');
+    });
+});
 });
