@@ -77,13 +77,13 @@
                     </g>
 
 
-                    <text x="180" y="200" class="texto-edificio-pendiente">Edificio F</text>
-                    <text x="340" y="95" class="texto-edificio-pendiente">Edificio G</text>
-                    <text x="370" y="285" class="texto-edificio-pendiente">Cafetería</text>
-                    <text x="200" y="420" class="texto-edificio-pendiente">Edificio B</text>
-                    <text x="465" y="470" class="texto-edificio-pendiente">Edificio C</text>
-                    <text x="605" y="660" class="texto-edificio-pendiente">Edificio D</text>
-                    <text x="795" y="475" class="texto-edificio-pendiente">Polideportivo</text>
+                    <text x="180" y="200" class="texto-edificio-pendiente" pointer-events="none">Edificio F</text>
+                    <text x="340" y="95" class="texto-edificio-pendiente" pointer-events="none">Edificio G</text>
+                    <text x="370" y="285" class="texto-edificio-pendiente" pointer-events="none">Cafetería</text>
+                    <text x="200" y="420" class="texto-edificio-pendiente" pointer-events="none">Edificio B</text>
+                    <text x="465" y="470" class="texto-edificio-pendiente" pointer-events="none">Edificio C</text>
+                    <text x="605" y="660" class="texto-edificio-pendiente" pointer-events="none">Edificio D</text>
+                    <text x="795" y="475" class="texto-edificio-pendiente" pointer-events="none">Polideportivo</text>
 
                     <text id="texto-ed-e" x="560" y="320" class="texto-edificio" pointer-events="none">Edificio E</text>
                     <text id="texto-ed-a" x="180" y="670" class="texto-edificio" pointer-events="none">Edificio A</text>
@@ -221,7 +221,7 @@
     <div id="modal-edificios-inactivos" style="display:none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; overflow: auto; background-color: rgba(0,0,0,0.6);">
         <div style="background-color: #fff; margin: 5% auto; padding: 30px; border-radius: 12px; width: 90%; max-width: 800px; position: relative; box-shadow: 0 10px 25px rgba(0,0,0,0.3);">
             <span id="cerrar-modal-inactivos" style="position: absolute; right: 25px; top: 20px; font-size: 32px; font-weight: bold; cursor: pointer; color: #7f8c8d;">&times;</span>
-            <h2 style="color: #1a472a; margin-bottom: 25px; border-bottom: 2px solid #e9ecef; padding-bottom: 10px;">Gestión de Configuraciones</h2>
+            <h2 id="titulo-modal-configuraciones" style="color: #1a472a; margin-bottom: 25px; border-bottom: 2px solid #e9ecef; padding-bottom: 10px;">Gestión de Configuraciones</h2>
             
             <div style="background-color: #f8f9fa; border: 1px solid #dee2e6; padding: 20px; border-radius: 8px; margin-bottom: 25px;">
                 <h3 style="color: #1a472a; margin-top: 0; margin-bottom: 15px; font-size: 1.1em;">+ Agregar Nueva Configuración</h3>
@@ -231,7 +231,10 @@
                 </div>
             </div>
 
-            <p style="color: #6c757d; margin-bottom: 15px; font-size: 0.95em;">Selecciona una configuración de la lista para editarla o activarla.</p>
+            <p id="descripcion-modal-configuraciones" style="color: #6c757d; margin-bottom: 15px; font-size: 0.95em;">Selecciona una configuración de la lista para editarla o activarla.</p>
+            <div id="configuracion-activa-edificio" style="display:none; background:#e8f5e9; border-left:5px solid #28a745; padding:12px 15px; border-radius:8px; color:#1a472a; font-weight:bold; margin-bottom:15px;">
+                Configuración activa: <span id="nombre-configuracion-activa">Sin configuración activa</span>
+            </div>
             <div style="max-height: 400px; overflow-y: auto; border: 1px solid #dee2e6; border-radius: 8px;">
                 <table style="width: 100%; border-collapse: collapse; text-align: left; background: white;">
                     <thead style="background-color: #1a472a; color: white; position: sticky; top: 0;">
@@ -274,17 +277,9 @@
 
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="js/maqueta.js"></script>
+    <script src="js/maqueta.js?v=20260529_fix_3"></script>
 
-    <div id="modal-edificio-no-disponible" style="display:none; position: fixed; z-index: 1400; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6);">
-        <div style="background: white; width: 90%; max-width: 430px; margin: 12% auto; padding: 28px; border-radius: 12px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.35); position: relative;">
-            <span id="cerrar-modal-no-disponible" style="position:absolute; right:18px; top:12px; font-size:28px; font-weight:bold; cursor:pointer; color:#6c757d;">&times;</span>
-            <h2 id="titulo-edificio-no-disponible" style="color:#1a472a; margin-bottom:15px;">Edificio no disponible</h2>
-            <p style="font-size:1.05em; color:#555; margin-bottom:0;">
-                Este edificio no está disponible para su configuración y aún se está trabajando en ello.
-            </p>
-        </div>
-    </div>
+
 
 </body>
 </html>

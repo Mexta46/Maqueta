@@ -497,49 +497,83 @@ $app->post('/edificio/actualizar_configuracion', function(Request $request,Respo
 
 //Nuevo
 
+function tipoEdificioCanonicoMaqueta($tipo) {
+    $t = strtoupper(trim((string)$tipo));
+
+    if ($t === '1') return 'A';
+    if ($t === '2') return 'E';
+
+    return $t;
+}
+
+function tiposEdificioCompatiblesMaqueta($tipo) {
+    $t = tipoEdificioCanonicoMaqueta($tipo);
+
+    if ($t === 'A') return ['A', '1'];
+    if ($t === 'E') return ['E', '2'];
+
+    return [$t];
+}
+
+function placeholdersMaqueta($cantidad) {
+    return implode(',', array_fill(0, $cantidad, '?'));
+}
+
 $app->get('/mapa/nombres_activos', function (Request $request, Response $response) {
-    $conexion = (ClaseConexion::singleton())->dbh;
-    $stmt = $conexion->prepare("SELECT TipoEdificio, Nombre FROM Edificio WHERE Seleccionado = 1");
-    $stmt->execute();
-    $edificiosActivos = $stmt->fetchAll(PDO::FETCH_ASSOC);
-    
-    $nombreE = "Edificio E";
-    $nombreA = "Edificio A";
-    
-    foreach($edificiosActivos as $ed) {
-        if ($ed['TipoEdificio'] == 2) { $nombreE = $ed['Nombre']; }
-        if ($ed['TipoEdificio'] == 1) { $nombreA = $ed['Nombre']; }
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        $stmt = $conexion->prepare("SELECT TipoEdificio, Nombre FROM Edificio WHERE Seleccionado = 1");
+        $stmt->execute();
+        $edificiosActivos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $nombreE = "Edificio E";
+        $nombreA = "Edificio A";
+
+        foreach($edificiosActivos as $ed) {
+            $tipo = tipoEdificioCanonicoMaqueta($ed['TipoEdificio'] ?? '');
+
+            if ($tipo === 'E') { $nombreE = $ed['Nombre']; }
+            if ($tipo === 'A') { $nombreA = $ed['Nombre']; }
+        }
+
+        return $response->withJson([
+            'nombre_edificio_e' => $nombreE,
+            'nombre_edificio_a' => $nombreA
+        ]);
+    } catch (Exception $e) {
+        return $response->withJson([
+            'nombre_edificio_e' => 'Edificio E',
+            'nombre_edificio_a' => 'Edificio A',
+            'error' => $e->getMessage()
+        ], 500);
     }
-    
-    return $response->withJson([
-        'nombre_edificio_e' => $nombreE,
-        'nombre_edificio_a' => $nombreA
-    ]);
 });
 
 $app->post('/edificio/alta_configuracion_e', function (Request $request, Response $response) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
-        $nombre = $request->getParsedBody()['nombre'] ?? '';
+        $nombre = trim($request->getParsedBody()['nombre'] ?? '');
 
-        if (empty($nombre)) return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
+        if ($nombre === '') {
+            return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
+        }
 
         $conexion->beginTransaction();
 
-        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES (2, ?, '', 0)");
+        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES ('E', ?, '', 0)");
         $stmtEd->execute([$nombre]);
         $idEdificio = $conexion->lastInsertId();
 
         $configPiso1 = "0,0,0,0,0,0,0,0,0,0%000000000";
         $configPiso2 = "0,0,0,0,0,0,0,0,0,0%FF3B30,34C759,007AFF,FF9500,AF52DE,00C7BE,FFCC00";
-        
+
         $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Imagen, Configuracion) VALUES (?, ?, ?, '', ?)");
-        
+
         $stmtPiso->execute([$idEdificio, 3, 1, $configPiso1]);
         $stmtPiso->execute([$idEdificio, 4, 2, $configPiso2]);
 
         $conexion->commit();
-        return $response->withJson(['success' => true]);
+        return $response->withJson(['success' => true, 'id_edificio' => $idEdificio]);
 
     } catch (Exception $e) {
         if(isset($conexion)) $conexion->rollBack();
@@ -547,11 +581,80 @@ $app->post('/edificio/alta_configuracion_e', function (Request $request, Respons
     }
 });
 
+$app->post('/edificio/alta_configuracion_a', function (Request $request, Response $response) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        $nombre = trim($request->getParsedBody()['nombre'] ?? '');
+
+        if ($nombre === '') {
+            return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
+        }
+
+        $conexion->beginTransaction();
+
+        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES ('A', ?, '', 0)");
+        $stmtEd->execute([$nombre]);
+        $idEdificio = $conexion->lastInsertId();
+
+        $configPiso1 = "0,0,0,0,0,0,0,0%0000000000";
+        $configPiso2 = "0,0,0,0,0,0%00000000";
+
+        $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Imagen, Configuracion) VALUES (?, ?, ?, '', ?)");
+
+        $stmtPiso->execute([$idEdificio, 1, 1, $configPiso1]);
+        $stmtPiso->execute([$idEdificio, 2, 2, $configPiso2]);
+
+        $conexion->commit();
+        return $response->withJson(['success' => true, 'id_edificio' => $idEdificio]);
+
+    } catch (Exception $e) {
+        if(isset($conexion)) $conexion->rollBack();
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
+$app->post('/edificio/alta_configuracion_basica', function (Request $request, Response $response) {
+    try {
+        $conexion = (ClaseConexion::singleton())->dbh;
+        $params = $request->getParsedBody();
+
+        $nombre = trim($params['nombre'] ?? '');
+        $tipoEdificio = tipoEdificioCanonicoMaqueta($params['tipo_edificio'] ?? '');
+
+        if ($nombre === '') {
+            return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
+        }
+
+        if ($tipoEdificio === '' || in_array($tipoEdificio, ['A', 'E'], true)) {
+            return $response->withJson(['success' => false, 'error' => 'Tipo de edificio no válido para configuración básica'], 400);
+        }
+
+        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES (?, ?, '', 0)");
+        $stmtEd->execute([$tipoEdificio, $nombre]);
+
+        return $response->withJson([
+            'success' => true,
+            'id_edificio' => $conexion->lastInsertId()
+        ]);
+
+    } catch (Exception $e) {
+        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
+    }
+});
+
 $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Response $response, array $args) {
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
-        $tipo = (int)$args['tipo'];
+        $tipo = tipoEdificioCanonicoMaqueta($args['tipo'] ?? '');
+        $tiposCompatibles = tiposEdificioCompatiblesMaqueta($tipo);
+
+        if ($tipo === '') {
+            return $response->withJson([]);
+        }
+
         $conexion->exec("SET SESSION group_concat_max_len = 1000000");
+
+        $placeholders = placeholdersMaqueta(count($tiposCompatibles));
 
         $query = "SELECT 
                   e.IdEdificio, 
@@ -560,13 +663,14 @@ $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Respo
 
                   GROUP_CONCAT(
                     DISTINCT CONCAT(pi.IdPiso, ':', pi.TipoPiso, ':', pi.Configuracion)
+                    ORDER BY pi.TipoPiso ASC
                     SEPARATOR '||'
                   ) as pisos_info,
 
                   GROUP_CONCAT(
                     DISTINCT CONCAT(pi.IdPiso, '::', a.Nombre, '::', a.Cuadrantes)
                     SEPARATOR '|||'
-                    ) as raw_areas_info,
+                  ) as raw_areas_info,
 
                   GROUP_CONCAT(
                     DISTINCT CONCAT(pi.IdPiso, '::', a.Cuadrantes, '::', COALESCE(a.IdPersonal, ''))
@@ -588,12 +692,12 @@ $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Respo
                   LEFT JOIN Piso pi ON e.IdEdificio = pi.IdEdificio
                   LEFT JOIN Area a ON pi.IdPiso = a.IdPiso 
                   LEFT JOIN Personal p ON a.IdPersonal = p.IdPersonal
-                  WHERE e.TipoEdificio = ? 
-                  GROUP BY e.IdEdificio 
+                  WHERE e.TipoEdificio IN ($placeholders)
+                  GROUP BY e.IdEdificio, e.Nombre, e.Seleccionado 
                   ORDER BY e.Seleccionado DESC, e.Nombre ASC";
 
         $stmt = $conexion->prepare($query);
-        $stmt->execute([$tipo]);
+        $stmt->execute($tiposCompatibles);
 
         return $response->withJson($stmt->fetchAll(PDO::FETCH_ASSOC));
 
@@ -601,26 +705,29 @@ $app->get('/edificios_configuraciones/{tipo}', function (Request $request, Respo
         return $response->withJson(['error' => $e->getMessage()], 500);
     }
 });
-        
+
 
 $app->post('/edificio/seleccionar', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
-    $tipo_edificio = (int)($request->getParsedBody()['tipo_edificio'] ?? 0);
+    $tipo_edificio = tipoEdificioCanonicoMaqueta($request->getParsedBody()['tipo_edificio'] ?? '');
 
-    if (!$id_edificio || !$tipo_edificio) {
+    if (!$id_edificio || $tipo_edificio === '') {
         return $response->withJson(['success' => false, 'error' => 'Faltan datos'], 400);
     }
 
     try {
         $conexion->beginTransaction();
-        
-        $stmtDesact = $conexion->prepare("UPDATE Edificio SET Seleccionado = 0 WHERE TipoEdificio = ?");
-        $stmtDesact->execute([$tipo_edificio]);
-        
+
+        $tiposCompatibles = tiposEdificioCompatiblesMaqueta($tipo_edificio);
+        $placeholders = placeholdersMaqueta(count($tiposCompatibles));
+
+        $stmtDesact = $conexion->prepare("UPDATE Edificio SET Seleccionado = 0 WHERE TipoEdificio IN ($placeholders)");
+        $stmtDesact->execute($tiposCompatibles);
+
         $stmtAct = $conexion->prepare("UPDATE Edificio SET Seleccionado = 1 WHERE IdEdificio = ?");
         $stmtAct->execute([$id_edificio]);
-        
+
         $conexion->commit();
         return $response->withJson(['success' => true]);
     } catch (Exception $e) {
@@ -632,18 +739,18 @@ $app->post('/edificio/seleccionar', function (Request $request, Response $respon
 $app->post('/edificio/renombrar_inactivo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $parsedBody = $request->getParsedBody();
-    
-    $id_edificio = (int)($parsedBody['id_edificio'] ?? 0);
-    $nuevo_nombre = $parsedBody['nuevo_nombre'] ?? '';
 
-    if (!$id_edificio || empty(trim($nuevo_nombre))) {
+    $id_edificio = (int)($parsedBody['id_edificio'] ?? 0);
+    $nuevo_nombre = trim($parsedBody['nuevo_nombre'] ?? '');
+
+    if (!$id_edificio || $nuevo_nombre === '') {
          return $response->withJson(['success' => false, 'error' => 'Datos incompletos'], 400);
     }
 
     try {
         $stmt = $conexion->prepare("UPDATE Edificio SET Nombre = ? WHERE IdEdificio = ?");
-        $stmt->execute([trim($nuevo_nombre), $id_edificio]);
-        
+        $stmt->execute([$nuevo_nombre, $id_edificio]);
+
         return $response->withJson(['success' => true]);
     } catch (Exception $e) {
         return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
@@ -653,23 +760,23 @@ $app->post('/edificio/renombrar_inactivo', function (Request $request, Response 
 $app->post('/edificio/eliminar_inactivo', function (Request $request, Response $response) {
     $conexion = (ClaseConexion::singleton())->dbh;
     $id_edificio = (int)($request->getParsedBody()['id_edificio'] ?? 0);
-    
+
     if (!$id_edificio) {
         return $response->withJson(['success' => false, 'error' => 'ID de edificio no proporcionado'], 400);
     }
 
     try {
         $conexion->beginTransaction();
-        
+
         $stmtAreas = $conexion->prepare("DELETE a FROM Area a INNER JOIN Piso p ON a.IdPiso = p.IdPiso WHERE p.IdEdificio = ?");
         $stmtAreas->execute([$id_edificio]);
-        
+
         $stmtPisos = $conexion->prepare("DELETE FROM Piso WHERE IdEdificio = ?");
         $stmtPisos->execute([$id_edificio]);
-        
+
         $stmtEdif = $conexion->prepare("DELETE FROM Edificio WHERE IdEdificio = ?");
         $stmtEdif->execute([$id_edificio]);
-        
+
         $conexion->commit();
         return $response->withJson(['success' => true]);
     } catch (Exception $e) {
@@ -720,7 +827,7 @@ $app->post('/piso/guardar_todo', function (Request $request, Response $response)
             ], 400);
         }
 
-        $nombreNormalizado = mb_strtolower(preg_replace('/\s+/', ' ', $nombre), 'UTF-8');
+        $nombreNormalizado = strtolower(preg_replace('/\s+/', ' ', $nombre));
 
         if (in_array($nombreNormalizado, $nombresAreas, true)) {
             return $response->withJson([
@@ -913,7 +1020,11 @@ $app->get('/maqueta/datos_sincronizacion', function (Request $request, Response 
     try {
         $conexion = (ClaseConexion::singleton())->dbh;
         $query = "SELECT 
-                    e.TipoEdificio,
+                    CASE 
+                        WHEN UPPER(TRIM(e.TipoEdificio)) IN ('A', '1') THEN 'A'
+                        WHEN UPPER(TRIM(e.TipoEdificio)) IN ('E', '2') THEN 'E'
+                        ELSE UPPER(TRIM(e.TipoEdificio))
+                    END as TipoEdificio,
                     p.IdPiso,
                     p.IdEsp,
                     p.TipoPiso,
@@ -933,43 +1044,6 @@ $app->get('/maqueta/datos_sincronizacion', function (Request $request, Response 
 
     } catch (Exception $e) {
         return $response->withJson(['error' => $e->getMessage()], 500);
-    }
-});
-
-$app->post('/edificio/alta_configuracion_a', function (Request $request, Response $response) {
-    try {
-        $conexion = (ClaseConexion::singleton())->dbh;
-        $nombre = $request->getParsedBody()['nombre'] ?? '';
-
-        if (empty($nombre)) return $response->withJson(['success' => false, 'error' => 'Nombre requerido'], 400);
-
-        $conexion->beginTransaction();
-
-        // Creamos el edificio Tipo 1 (Edificio A)
-        $stmtEd = $conexion->prepare("INSERT INTO Edificio (TipoEdificio, Nombre, ImgMaqueta, Seleccionado) VALUES (1, ?, '', 0)");
-        $stmtEd->execute([$nombre]);
-        $idEdificio = $conexion->lastInsertId();
-
-        // Configuraciones por defecto. 
-        // Piso 1: 8 servos, 10 LEDs (10 cuartos)
-        $configPiso1 = "0,0,0,0,0,0,0,0%0000000000";
-        // Piso 2: 6 servos, 8 LEDs (8 cuartos)
-        $configPiso2 = "0,0,0,0,0,0%00000000";
-        
-        $stmtPiso = $conexion->prepare("INSERT INTO Piso (IdEdificio, IdEsp, TipoPiso, Imagen, Configuracion) VALUES (?, ?, ?, '', ?)");
-        
-        // Asignamos ESP32 1 para Piso 1, TipoPiso = 1 (LEDs normales)
-        $stmtPiso->execute([$idEdificio, 1, 1, $configPiso1]);
-        
-        // Asignamos ESP32 2 para Piso 2, TipoPiso = 2 (LEDs normales)
-        $stmtPiso->execute([$idEdificio, 2, 2, $configPiso2]); // <-- ESTE ES EL CAMBIO (2, 2 en vez de 2, 1)
-
-        $conexion->commit();
-        return $response->withJson(['success' => true]);
-
-    } catch (Exception $e) {
-        if(isset($conexion)) $conexion->rollBack();
-        return $response->withJson(['success' => false, 'error' => $e->getMessage()], 500);
     }
 });
 ?>
