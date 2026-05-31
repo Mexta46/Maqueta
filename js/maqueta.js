@@ -9,12 +9,11 @@ window.currentRawPersonal = "";
 window.modalEdificioActivo = null;
 window.ultimoPisosSincronizacion = [];
 window.states = { servos: { p1: 0, p2: 0, p3: 0, p4: 0, p5: 0, p6: 0, p7: 0, p8: 0 } };
-window.tipoEdificioActivo = 'E'; // A = Edificio A, E = Edificio E
+window.tipoEdificioActivo = 'E';
 
 function normalizarTipoEdificio(tipo) {
     const t = String(tipo ?? '').trim().toUpperCase();
 
-    // Compatibilidad por si todavía existen registros anteriores con números.
     if (t === '1') return 'A';
     if (t === '2') return 'E';
 
@@ -24,7 +23,6 @@ function normalizarTipoEdificio(tipo) {
 function tipoEdificioParaEsp32(tipo) {
     const t = normalizarTipoEdificio(tipo);
 
-    // Los ESP32 se dejan recibiendo el código numérico anterior para no romper el firmware.
     if (t === 'A') return 1;
     if (t === 'E') return 2;
 
@@ -70,7 +68,6 @@ function apagarLucesPorEsp32Directo(tipoEdificio) {
             }
         });
     }).fail(function() {
-        // Si no se puede leer la tabla Esp32, simplemente no bloqueamos la interfaz.
     });
 }
 
@@ -400,11 +397,6 @@ window.cambiarLucesEdificio = function(tipoEdificio, activo) {
                 enviadosDesdePisos++;
                 enviarEstadoLucesEsp32(piso.DireccionIp, activo);
             });
-
-            // Caso importante:
-            // Si se eliminó la configuración activa, /maqueta/datos_sincronizacion ya no trae pisos.
-            // En ese caso se apagan directamente los ESP32 asignados al edificio para que no queden
-            // encendidos con la última configuración física.
             if (enviadosDesdePisos === 0 && activo === false) {
                 apagarLucesPorEsp32Directo(tipoNormalizado);
             }
